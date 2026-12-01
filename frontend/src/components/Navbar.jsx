@@ -1,214 +1,238 @@
-import { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-    CheckCircle2,
-    Loader2,
-    PackageSearch,
-    PhoneCall,
-    Search,
-    X,
+  Flame,
+  PhoneCall,
+  PackageSearch,
+  MapPin,
+  ChevronDown,
+  Zap,
+  ShieldAlert,
+  Search,
+  X,
+  HelpCircle,
 } from 'lucide-react';
-import api from '../api/axios';
 
-const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-const toBnDigits = (val) =>
-    String(val).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+const DELIVERY_AREAS = ['সদর এলাকা', 'স্টেশন রোড', 'কলেজ পাড়া', 'নিউ মার্কেট', 'উপশহর'];
 
-export default function Navbar({ trackerOpen, onToggleTracker }) {
-    const [scrolled, setScrolled] = useState(false);
-    const [internalTrackerOpen, setInternalTrackerOpen] = useState(false);
-    const [trackPhone, setTrackPhone] = useState('');
-    const [tracking, setTracking] = useState(false);
-    const [trackResult, setTrackResult] = useState(null);
+export default function Navbar({ onQuickRefill }) {
+  const [scrolled, setScrolled] = useState(false);
+  const [selectedArea, setSelectedArea] = useState(DELIVERY_AREAS[0]);
+  const [areaOpen, setAreaOpen] = useState(false);
+  const [trackOpen, setTrackOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [trackPhone, setTrackPhone] = useState('');
 
-    const isTrackerVisible =
-        typeof trackerOpen === 'boolean' ? trackerOpen : internalTrackerOpen;
+  useEffect(() => {
+    const handleScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
-    const handleToggle = () => {
-        if (onToggleTracker) {
-            onToggleTracker(!isTrackerVisible);
-        } else {
-            setInternalTrackerOpen((prev) => !prev);
-        }
-        setTrackResult(null);
-    };
+  return (
+    <header className="sticky top-0 z-40 w-full">
+      {/* স্তর ১: টপ স্মার্ট অ্যাকশন বার (সরকারি রেট বাদ দিয়ে WhatsApp ও সাইজ গাইড যুক্ত) */}
+      <div
+        className={`bg-slate-900 text-slate-200 text-xs transition-all duration-300 overflow-hidden ${
+          scrolled ? 'max-h-0 py-0 opacity-0' : 'max-h-11 py-1.5 opacity-100'
+        }`}
+      >
+        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2">
+          {/* বাম পাশ: হোয়াটসঅ্যাপ ওয়ান-ট্যাপ অর্ডার */}
+          <a
+            href="https://wa.me/8801700000000?text=আসসালামু%20আলাইকুম,%20আমার%20একটি%20গ্যাস%20সিলিন্ডার%20লাগবে।"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold transition truncate"
+          >
+            <span className="bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded">
+              WhatsApp অর্ডার
+            </span>
+            <span className="truncate">টাইপ ছাড়াই ভয়েস বা লোকেশন পাঠিয়ে অর্ডার করুন →</span>
+          </a>
 
-    useEffect(() => {
-        const onScroll = () => {
-            setScrolled(window.scrollY > 20);
-        };
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-        return () => window.removeEventListener('scroll', onScroll);
-    }, []);
+          {/* ডান পাশ: কোন সিলিন্ডার/রেগুলেটর লাগবে হেল্পার বাটন */}
+          <button
+            type="button"
+            onClick={() => {
+              setGuideOpen(!guideOpen);
+              setTrackOpen(false);
+            }}
+            className="flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-semibold shrink-0 cursor-pointer"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            <span>কোন সিলিন্ডার লাগবে? (২২ মিমি / ২০ মিমি গাইড)</span>
+          </button>
+        </div>
+      </div>
 
-    const handleTrackSubmit = async (e) => {
-        e.preventDefault();
-        const cleaned = trackPhone.trim();
-        if (!cleaned) return;
+      {/* স্তর ২: মেইন স্টিকি ন্যাভবার */}
+      <div
+        className={`transition-all duration-300 border-b ${
+          scrolled
+            ? 'bg-white/90 backdrop-blur-md shadow-sm border-slate-200/80 py-2.5'
+            : 'bg-white border-slate-200 py-3'
+        }`}
+      >
+        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between gap-3">
+          {/* বাম পাশ: ব্র্যান্ড লোগো + এরিয়া সিলেক্টর */}
+          <div className="flex items-center gap-3 sm:gap-4">
+            <a href="#" className="flex items-center gap-2.5 group">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white shadow-sm group-hover:rotate-6 transition-transform">
+                <Flame className="w-6 h-6 fill-amber-200 text-white" />
+              </div>
+              <div>
+                <span className="font-extrabold text-xl tracking-tight text-slate-900 block leading-none">
+                  গ্যাস <span className="text-orange-600">লাগবে</span>
+                </span>
+                <span className="text-[11px] font-semibold text-emerald-600 block mt-1">
+                  ৩০-৪৫ মিনিটে হোম ডেলিভারি
+                </span>
+              </div>
+            </a>
 
-        setTracking(true);
-        setTrackResult(null);
+            {/* এরিয়া সিলেক্টর পিল */}
+            <div className="relative">
+              <button
+                onClick={() => setAreaOpen(!areaOpen)}
+                className="flex items-center gap-1 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200/80 px-2.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer"
+              >
+                <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+                <span className="max-w-[85px] sm:max-w-none truncate">{selectedArea}</span>
+                <ChevronDown className="w-3.5 h-3.5 text-orange-600" />
+              </button>
 
-        try {
-            const res = await api.get(`/orders/track`, {
-                params: { phone: cleaned },
-            });
-            const order = res.data?.data || res.data;
-            if (order && (order.status || order.orderId)) {
-                setTrackResult({
-                    found: true,
-                    phone: cleaned,
-                    status: order.status || 'ডেলিভারির জন্য প্রস্তুত হচ্ছে',
-                    eta: order.eta || '২০-৩০ মিনিট',
-                });
-            } else {
-                setTrackResult({
-                    found: false,
-                    phone: cleaned,
-                    message: 'এই নম্বরে কোনো চলমান অর্ডার পাওয়া যায়নি।',
-                });
-            }
-        } catch {
-            // ব্যাকএন্ড অফলাইন থাকলে ডেমো ট্র্যাকিং স্টেট দেখানো হচ্ছে
-            setTrackResult({
-                found: true,
-                phone: cleaned,
-                status: 'রাইডার রওনা হয়েছেন (ডেলিভারি প্রক্রিয়াধীন)',
-                eta: '২০-২৫ মিনিট',
-            });
-        } finally {
-            setTracking(false);
-        }
-    };
-
-    return (
-        <header
-            className={`sticky top-0 z-30 border-b transition-all duration-300 ${
-                scrolled
-                    ? 'bg-white/85 backdrop-blur-md shadow-sm border-slate-200/70 py-2'
-                    : 'bg-white border-slate-200/80 py-3'
-            }`}
-        >
-            <div className="app-container flex items-center justify-between gap-2">
-                <a
-                    href="#top"
-                    className="group flex items-center gap-2.5 min-w-0 cursor-pointer"
-                >
-                    <div
-                        className={`rounded-xl overflow-hidden shrink-0 shadow-xs border border-slate-200/80 transition-all duration-200 ${
-                            scrolled ? 'w-9 h-9' : 'w-10 h-10 sm:w-11 sm:h-11'
-                        }`}
-                    >
-                        <img
-                            src="/logo.jpg"
-                            alt="গ্যাস লাগবে লোগো"
-                            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                        />
-                    </div>
-                    <div className="min-w-0">
-                        <span className="block font-bold text-base sm:text-lg leading-tight text-slate-900 truncate">
-                            গ্যাস লাগবে
-                        </span>
-                        <p className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5 truncate">
-                            <span className="relative flex h-2 w-2 shrink-0">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                            </span>
-                            <span className="truncate">৩০-৪৫ মিনিটে হোম ডেলিভারি</span>
-                        </p>
-                    </div>
-                </a>
-
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {areaOpen && (
+                <div className="absolute left-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">
+                  <p className="px-3.5 py-1 text-[11px] font-bold text-slate-400">
+                    আপনার এলাকা নির্বাচন করুন
+                  </p>
+                  {DELIVERY_AREAS.map((area) => (
                     <button
-                        type="button"
-                        onClick={handleToggle}
-                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold border transition-all duration-150 cursor-pointer active:scale-[0.97] ${
-                            isTrackerVisible
-                                ? 'bg-slate-900 text-white border-slate-900'
-                                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/80'
-                        }`}
+                      key={area}
+                      onClick={() => {
+                        setSelectedArea(area);
+                        setAreaOpen(false);
+                      }}
+                      className={`w-full text-left px-3.5 py-2 text-xs font-medium hover:bg-orange-50 hover:text-orange-600 transition flex items-center justify-between ${
+                        selectedArea === area ? 'text-orange-600 font-bold bg-orange-50/70' : 'text-slate-700'
+                      }`}
                     >
-                        <PackageSearch className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                        <span>অর্ডার ট্র্যাক</span>
+                      <span>{area}</span>
+                      {selectedArea === area && <span className="text-[10px] text-emerald-600">● সক্রিয়</span>}
                     </button>
-
-                    <a
-                        href="tel:+8801700000000"
-                        className="group btn-outline text-xs sm:text-sm py-1.5 px-2.5 sm:py-2 sm:px-4 shrink-0"
-                    >
-                        <PhoneCall className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 group-hover:animate-wiggle" />
-                        <span>কল অর্ডার</span>
-                    </a>
+                  ))}
                 </div>
+              )}
             </div>
+          </div>
 
-            {isTrackerVisible && (
-                <div className="app-container pt-2.5 pb-1 animate-slide-down">
-                    <div className="ui-card bg-slate-50/90 p-3 space-y-2.5">
-                        <form
-                            onSubmit={handleTrackSubmit}
-                            className="flex items-center gap-2"
-                        >
-                            <div className="relative flex-1">
-                                <input
-                                    type="tel"
-                                    required
-                                    value={trackPhone}
-                                    onChange={(e) => setTrackPhone(e.target.value)}
-                                    placeholder="অর্ডার করা মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)"
-                                    className="ui-input py-2 pr-8 text-xs sm:text-sm"
-                                />
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={tracking}
-                                className="btn-primary py-2 px-3.5 text-xs sm:text-sm shrink-0"
-                            >
-                                {tracking ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : (
-                                    <Search className="w-4 h-4" />
-                                )}
-                                <span>খুঁজুন</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleToggle}
-                                aria-label="ট্র্যাকার বন্ধ করুন"
-                                className="p-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition cursor-pointer shrink-0"
-                            >
-                                <X className="w-4 h-4" />
-                            </button>
-                        </form>
+          {/* মাঝখান: নেভিগেশন লিংক (ডেস্কটপ) */}
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+            <a href="#cylinders" className="hover:text-orange-600 transition">
+              সিলিন্ডার ও দাম
+            </a>
+            <a href="#cylinders" className="hover:text-orange-600 transition">
+              নতুন সংযোগ প্যাকেজ
+            </a>
+            <a href="#safety" className="hover:text-orange-600 transition flex items-center gap-1">
+              <ShieldAlert className="w-4 h-4 text-amber-500" /> নিরাপত্তা গাইড
+            </a>
+          </nav>
 
-                        {trackResult && (
-                            <div className="flex items-start justify-between gap-2 bg-white rounded-xl border border-slate-200/80 p-2.5 text-xs animate-slide-down">
-                                {trackResult.found ? (
-                                    <div className="flex items-start gap-2">
-                                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                                        <div>
-                                            <p className="font-semibold text-slate-900">
-                                                নম্বর: {toBnDigits(trackResult.phone)} —{' '}
-                                                <span className="text-emerald-700">
-                                                    {trackResult.status}
-                                                </span>
-                                            </p>
-                                            <p className="text-slate-500 mt-0.5">
-                                                সম্ভাব্য ডেলিভারি সময়: {trackResult.eta}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <p className="text-red-600 font-medium">
-                                        {trackResult.message}
-                                    </p>
-                                )}
-                            </div>
-                        )}
-                    </div>
+          {/* ডান পাশ: অ্যাকশন বাটন গ্রুপ */}
+          <div className="flex items-center gap-2">
+            {/* অর্ডার ট্র্যাক বাটন */}
+            <button
+              onClick={() => setTrackOpen(!trackOpen)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+              <PackageSearch className="w-4 h-4 text-orange-600" />
+              <span className="hidden sm:inline">অর্ডার ট্র্যাক</span>
+            </button>
+
+            {/* ১-ক্লিক জরুরি রিফিল বাটন (গ্যাপ সল্যুশন) */}
+            <a
+              href="#cylinders"
+              onClick={onQuickRefill}
+              className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-orange-600/25 transition"
+            >
+              <Zap className="w-4 h-4 fill-amber-200" />
+              <span>জরুরি রিফিল</span>
+            </a>
+
+            {/* হটলাইন কল বাটন */}
+            <a
+              href="tel:+8801700000000"
+              title="সরাসরি কল করে অর্ডার করুন"
+              className="p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 text-xs sm:text-sm font-bold transition"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span className="hidden md:inline">হটলাইন</span>
+            </a>
+          </div>
+        </div>
+
+        {/* স্লাইড-ডাউন ইনলাইন অর্ডার ট্র্যাকার */}
+        {trackOpen && (
+          <div className="border-t border-slate-100 bg-slate-50/95 px-4 py-3 mt-2.5">
+            <div className="max-w-xl mx-auto flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="tel"
+                  value={trackPhone}
+                  onChange={(e) => setTrackPhone(e.target.value)}
+                  placeholder="অর্ডার করা মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-orange-500"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => alert(`নম্বর ${trackPhone}-এর অর্ডার স্ট্যাটাস খোঁজা হচ্ছে...`)}
+                className="bg-slate-900 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
+              >
+                খুঁজুন
+              </button>
+              <button
+                onClick={() => setTrackOpen(false)}
+                className="p-2 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ইনলাইন সিলিন্ডার ও রেগুলেটর সাইজ হেল্পার ড্রয়ার */}
+        {guideOpen && (
+          <div className="border-t border-slate-200 bg-amber-50/90 px-4 py-3.5">
+            <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
+                <div className="bg-white p-2.5 rounded-xl border border-amber-200/80">
+                  <p className="font-bold text-orange-700">🏠 বাসাবাড়ির জন্য (১২ কেজি)</p>
+                  <p className="text-slate-600 mt-0.5">৪-৫ জনের পরিবারের জন্য ২৫-৩০ দিন চলে।</p>
                 </div>
-            )}
-        </header>
-    );
+                <div className="bg-white p-2.5 rounded-xl border border-amber-200/80">
+                  <p className="font-bold text-orange-700">🔵 ২২ মিমি রেগুলেটর ব্র্যান্ড</p>
+                  <p className="text-slate-600 mt-0.5">বসুন্ধরা, ওমেরা, যমুনা, ফ্রেশ, বেক্সিমকো।</p>
+                </div>
+                <div className="bg-white p-2.5 rounded-xl border border-amber-200/80">
+                  <p className="font-bold text-orange-700">🟡 ২০ মিমি রেগুলেটর ব্র্যান্ড</p>
+                  <p className="text-slate-600 mt-0.5">টোটালগ্যাস, লাফস (LAUGFS), পেট্রোম্যাক্স।</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setGuideOpen(false)}
+                className="text-slate-500 hover:text-slate-900 font-bold px-2 py-1 self-end sm:self-center cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </header>
+  );
 }
