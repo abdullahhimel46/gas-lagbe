@@ -10,17 +10,23 @@ export default defineConfig({
         VitePWA({
             registerType: 'autoUpdate',
             manifest: {
-                name: 'QuickGas - LPG Delivery',
-                short_name: 'QuickGas',
-                description: 'Fast LPG Gas Cylinder Delivery at Your Doorstep',
+                name: 'গ্যাস লাগবে',
+                short_name: 'গ্যাস লাগবে',
+                description: 'আপনার দোরগোড়ায় দ্রুত এলপিজি গ্যাস সিলিন্ডার ডেলিভারি',
                 theme_color: '#ea580c',
                 background_color: '#ffffff',
                 display: 'standalone',
                 icons: [
                     {
-                        src: '/vite.svg',
-                        sizes: '192x192',
+                        src: '/icon.svg',
+                        sizes: 'any',
                         type: 'image/svg+xml',
+                        purpose: 'any maskable',
+                    },
+                    {
+                        src: '/logo.jpg',
+                        sizes: '512x512',
+                        type: 'image/jpeg',
                     },
                 ],
             },
