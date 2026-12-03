@@ -20,10 +20,10 @@ export default function CylinderCard({ cylinder, orderType, onSelect }) {
                     <span className="badge-brand">
                         {toBnDigits(cylinder.weightKg)} কেজি
                     </span>
-                    <h3 className="font-bold text-lg text-slate-900 mt-1.5 leading-snug">
+                    <h3 className="font-bold text-lg text-slate-900 dark:text-white mt-1.5 leading-snug">
                         {cylinder.brand}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         {orderType === 'refill'
                             ? 'শুধু গ্যাস রিফিল (খালি বদল)'
                             : 'নতুন সিলিন্ডার + গ্যাস'}
@@ -31,7 +31,7 @@ export default function CylinderCard({ cylinder, orderType, onSelect }) {
                 </div>
 
                 <div className="text-right shrink-0">
-                    <p className="text-xl font-extrabold text-slate-900">
+                    <p className="text-xl font-extrabold text-slate-900 dark:text-white">
                         ৳{toBnDigits(price.toLocaleString('en-US'))}
                     </p>
                     <div className="mt-1">

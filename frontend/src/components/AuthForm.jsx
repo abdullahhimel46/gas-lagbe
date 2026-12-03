@@ -175,10 +175,10 @@ export default function AuthForm({ mode = 'login', role = 'customer', onNavigate
             <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1">
                     <span className="badge-brand">{config.badge}</span>
-                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
                         {config.title}
                     </h1>
-                    <p className="text-xs sm:text-sm text-slate-500">
+                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                         {config.subtitle}
                     </p>
                 </div>
@@ -365,7 +365,7 @@ export default function AuthForm({ mode = 'login', role = 'customer', onNavigate
                 </form>
             )}
 
-            <div className="border-t border-slate-100 pt-4 space-y-3 text-center text-xs text-slate-600">
+            <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3 text-center text-xs text-slate-600 dark:text-slate-400">
                 <div>
                     <span>{config.switchPrompt} </span>
                     <a
@@ -378,7 +378,7 @@ export default function AuthForm({ mode = 'login', role = 'customer', onNavigate
                 </div>
 
                 {!isRider && (
-                    <div className="pt-2 border-t border-slate-100">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
                         <a
                             href="/rider/login"
                             onClick={(e) => {
@@ -386,17 +386,17 @@ export default function AuthForm({ mode = 'login', role = 'customer', onNavigate
                                 e.preventDefault();
                                 onNavigate('/rider/login');
                             }}
-                            className="group ui-card-interactive bg-brand-soft/70 border-orange-200/80 p-3 flex items-center justify-between gap-3 text-left"
+                            className="group ui-card-interactive bg-brand-soft/70 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-800/60 p-3 flex items-center justify-between gap-3 text-left"
                         >
                             <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-white border border-orange-200 flex items-center justify-center shrink-0">
+                                <div className="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-orange-200 dark:border-orange-800/70 flex items-center justify-center shrink-0">
                                     <Bike className="w-4 h-4 text-brand group-hover:translate-x-0.5 group-hover:-rotate-6 transition-transform" />
                                 </div>
                                 <div>
-                                    <p className="font-bold text-slate-900 text-xs">
+                                    <p className="font-bold text-slate-900 dark:text-white text-xs">
                                         আপনি কি রাইডার?
                                     </p>
-                                    <p className="font-semibold text-brand group-hover:text-brand-dark text-xs transition">
+                                    <p className="font-semibold text-brand dark:text-orange-400 group-hover:text-brand-dark text-xs transition">
                                         রাইডার পোর্টালে নিয়ে যান
                                     </p>
                                 </div>

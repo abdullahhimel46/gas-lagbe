@@ -128,7 +128,7 @@ export default function HomePage() {
     };
 
     return (
-        <div id="top" className="min-h-screen flex flex-col bg-canvas text-slate-800">
+        <div id="top" className="min-h-screen flex flex-col bg-canvas dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200">
             <Navbar
                 trackerOpen={trackerOpen}
                 onToggleTracker={setTrackerOpen}
@@ -168,7 +168,7 @@ export default function HomePage() {
                             className={
                                 orderType === 'refill'
                                     ? 'btn-primary w-full text-xs sm:text-sm py-2.5 px-3'
-                                    : 'w-full py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2 cursor-pointer'
+                                    : 'w-full py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2 cursor-pointer'
                             }
                         >
                             <RefreshCw className="w-4 h-4 shrink-0" />
@@ -181,7 +181,7 @@ export default function HomePage() {
                             className={
                                 orderType === 'new_package'
                                     ? 'btn-primary w-full text-xs sm:text-sm py-2.5 px-3'
-                                    : 'w-full py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm text-slate-600 hover:bg-slate-100 transition flex items-center justify-center gap-2 cursor-pointer'
+                                    : 'w-full py-2.5 px-3 rounded-xl font-semibold text-xs sm:text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-2 cursor-pointer'
                             }
                         >
                             <ShoppingBag className="w-4 h-4 shrink-0" />
@@ -193,7 +193,7 @@ export default function HomePage() {
                 {/* সিলিন্ডার ক্যাটালগ গ্রিড */}
                 <section className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-bold text-base sm:text-lg text-slate-900">
+                        <h2 className="font-bold text-base sm:text-lg text-slate-900 dark:text-white">
                             আপনার পছন্দের ব্র্যান্ড বাছাই করুন
                         </h2>
                         <span className="badge-brand">
@@ -243,10 +243,10 @@ export default function HomePage() {
                             className="ui-card p-3 text-center space-y-1 flex flex-col items-center justify-center"
                         >
                             <Icon className={`w-5 h-5 ${iconClass}`} />
-                            <p className="text-xs font-bold text-slate-900 leading-tight">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white leading-tight">
                                 {title}
                             </p>
-                            <p className="text-[11px] text-slate-500 leading-tight">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                                 {subtitle}
                             </p>
                         </div>

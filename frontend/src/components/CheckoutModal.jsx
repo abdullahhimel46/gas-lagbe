@@ -72,24 +72,24 @@ export default function CheckoutModal({ cylinder, orderType, onClose }) {
 
     return (
         <div
-            className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+            className="fixed inset-0 z-50 bg-slate-900/50 dark:bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
             onClick={onClose}
         >
             <div
-                className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto animate-slide-up"
+                className="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-xl border border-transparent dark:border-slate-800 space-y-4 max-h-[92vh] overflow-y-auto animate-slide-up"
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3.5">
                     <div>
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="badge-brand">
                                 {toBnDigits(cylinder.weightKg)} কেজি
                             </span>
-                            <span className="text-xs font-semibold text-slate-500">
+                            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                                 {orderTypeLabel}
                             </span>
                         </div>
-                        <h3 className="font-bold text-lg text-slate-900 mt-1">
+                        <h3 className="font-bold text-lg text-slate-900 dark:text-white mt-1">
                             {cylinder.brand} এলপিজি সিলিন্ডার
                         </h3>
                     </div>
@@ -98,7 +98,7 @@ export default function CheckoutModal({ cylinder, orderType, onClose }) {
                         type="button"
                         onClick={onClose}
                         aria-label="বন্ধ করুন"
-                        className="p-2 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer shrink-0"
+                        className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer shrink-0"
                     >
                         <X className="w-4 h-4" />
                     </button>
