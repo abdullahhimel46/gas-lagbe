@@ -12,6 +12,7 @@ import {
     CheckCircle2,
     X,
 } from 'lucide-react';
+import { useUI } from '../context/UIContext';
 
 const SAFETY_STEPS = [
     'সাথে সাথে সিলিন্ডারের রেগুলেটর নব (Switch) বন্ধ করুন।',
@@ -21,11 +22,15 @@ const SAFETY_STEPS = [
 ];
 
 export default function Footer({ onOpenTrack }) {
+    const ui = useUI();
     const [safetyOpen, setSafetyOpen] = useState(false);
     const [b2bPhone, setB2bPhone] = useState('');
     const [b2bSubmitted, setB2bSubmitted] = useState(false);
     const [activeMobileTab, setActiveMobileTab] = useState('home');
-    const [safetyModalOpen, setSafetyModalOpen] = useState(false);
+    const [localSafetyModalOpen, setLocalSafetyModalOpen] = useState(false);
+
+    const safetyModalOpen = ui?.safetyModalOpen ?? localSafetyModalOpen;
+    const setSafetyModalOpen = ui?.setSafetyModalOpen ?? setLocalSafetyModalOpen;
 
     const currentHour = new Date().getHours();
     const isOpen = currentHour >= 8 && currentHour < 23;
@@ -106,7 +111,7 @@ export default function Footer({ onOpenTrack }) {
                             <div className="flex items-center gap-2.5">
                                 <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-700 shrink-0">
                                     <img
-                                        src="/logo.jpg"
+                                        src="/logo_50.jpg"
                                         alt="গ্যাস লাগবে লোগো"
                                         className="w-full h-full object-cover"
                                     />
@@ -142,22 +147,54 @@ export default function Footer({ onOpenTrack }) {
                                 <h5 className="font-bold text-sm text-white">সার্ভিস সমূহ</h5>
                                 <ul className="space-y-2 text-slate-400">
                                     <li>
-                                        <a href="#cylinders" className="hover:text-orange-400 transition">
+                                        <a
+                                            href="/#cylinders"
+                                            onClick={(e) => {
+                                                if (!ui) return;
+                                                e.preventDefault();
+                                                ui.goToCatalog('refill');
+                                            }}
+                                            className="hover:text-orange-400 transition"
+                                        >
                                             • ১২ কেজি গ্যাস রিফিল
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="#cylinders" className="hover:text-orange-400 transition">
+                                        <a
+                                            href="/#cylinders"
+                                            onClick={(e) => {
+                                                if (!ui) return;
+                                                e.preventDefault();
+                                                ui.goToCatalog('new_package');
+                                            }}
+                                            className="hover:text-orange-400 transition"
+                                        >
                                             • নতুন সিলিন্ডার প্যাকেজ
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="#cylinders" className="hover:text-orange-400 transition">
+                                        <a
+                                            href="/#cylinders"
+                                            onClick={(e) => {
+                                                if (!ui) return;
+                                                e.preventDefault();
+                                                ui.goToCatalog('refill');
+                                            }}
+                                            className="hover:text-orange-400 transition"
+                                        >
                                             • ৩৫ কেজি কমার্শিয়াল গ্যাস
                                         </a>
                                     </li>
                                     <li>
-                                        <a href="#cylinders" className="hover:text-orange-400 transition">
+                                        <a
+                                            href="/#cylinders"
+                                            onClick={(e) => {
+                                                if (!ui) return;
+                                                e.preventDefault();
+                                                ui.goToCatalog('new_package');
+                                            }}
+                                            className="hover:text-orange-400 transition"
+                                        >
                                             • রেগুলেটর ও পাইপ সেট
                                         </a>
                                     </li>
@@ -256,12 +293,12 @@ export default function Footer({ onOpenTrack }) {
             </footer>
 
             {/* ৪. মোবাইল PWA ফিক্সড বটম নেভিগেশন ডক (শুধু মোবাইলে দেখাবে) */}
-            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/90 backdrop-blur-lg border-t border-slate-200 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+            <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
                 <div className="grid grid-cols-4 gap-1">
                     <a
-                        href="#"
+                        href="/"
                         onClick={() => setActiveMobileTab('home')}
-                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition active:scale-90 ${activeMobileTab === 'home' ? 'text-orange-600 bg-orange-50' : 'text-slate-500'
+                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition active:scale-90 ${activeMobileTab === 'home' ? 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50' : 'text-slate-500 dark:text-slate-400'
                             }`}
                     >
                         <Home className="w-5 h-5 mb-0.5" />
@@ -272,10 +309,14 @@ export default function Footer({ onOpenTrack }) {
                         type="button"
                         onClick={() => {
                             setActiveMobileTab('track');
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                            if (onOpenTrack) onOpenTrack();
+                            if (ui) {
+                                ui.openTracker();
+                            } else {
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                                onOpenTrack?.();
+                            }
                         }}
-                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition active:scale-90 ${activeMobileTab === 'track' ? 'text-orange-600 bg-orange-50' : 'text-slate-500'
+                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition active:scale-90 cursor-pointer ${activeMobileTab === 'track' ? 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50' : 'text-slate-500 dark:text-slate-400'
                             }`}
                     >
                         <PackageSearch className="w-5 h-5 mb-0.5" />
@@ -288,7 +329,7 @@ export default function Footer({ onOpenTrack }) {
                             setActiveMobileTab('safety');
                             setSafetyModalOpen(true);
                         }}
-                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition active:scale-90 ${activeMobileTab === 'safety' ? 'text-orange-600 bg-orange-50' : 'text-slate-500'
+                        className={`flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold transition active:scale-90 cursor-pointer ${activeMobileTab === 'safety' ? 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/50' : 'text-slate-500 dark:text-slate-400'
                             }`}
                     >
                         <ShieldAlert className="w-5 h-5 mb-0.5 text-amber-500" />
@@ -298,7 +339,7 @@ export default function Footer({ onOpenTrack }) {
                     <a
                         href="tel:+8801518600216"
                         onClick={() => setActiveMobileTab('call')}
-                        className="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold text-emerald-700 bg-emerald-50 active:scale-90 transition"
+                        className="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 active:scale-90 transition"
                     >
                         <PhoneCall className="w-5 h-5 mb-0.5" />
                         <span>কল করুন</span>
@@ -308,16 +349,23 @@ export default function Footer({ onOpenTrack }) {
 
             {/* মোবাইল ডক থেকে সেফটি গাইড বাটনে চাপলে পপ-আপ মোডাল */}
             {safetyModalOpen && (
-                <div className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-4">
-                    <div className="bg-white w-full max-w-md rounded-3xl p-5 space-y-4">
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                            <div className="flex items-center gap-2 text-amber-600 font-bold">
+                <div
+                    className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4"
+                    onClick={() => setSafetyModalOpen(false)}
+                >
+                    <div
+                        className="bg-white dark:bg-slate-900 border border-transparent dark:border-slate-800 w-full max-w-md rounded-3xl p-5 space-y-4 animate-slide-up"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+                            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold">
                                 <ShieldAlert className="w-5 h-5" />
                                 <span>গ্যাস লিকেজ নিরাপত্তা নির্দেশিকা</span>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => setSafetyModalOpen(false)}
-                                className="p-1.5 rounded-full bg-slate-100 text-slate-600"
+                                className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -325,7 +373,7 @@ export default function Footer({ onOpenTrack }) {
 
                         <div className="space-y-2.5">
                             {SAFETY_STEPS.map((step, i) => (
-                                <div key={i} className="flex items-start gap-2.5 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl">
+                                <div key={i} className="flex items-start gap-2.5 text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl">
                                     <span className="w-5 h-5 rounded-full bg-orange-600 text-white font-bold flex items-center justify-center shrink-0">
                                         {i + 1}
                                     </span>
@@ -336,7 +384,7 @@ export default function Footer({ onOpenTrack }) {
 
                         <a
                             href="tel:+8801518600216"
-                            className="w-full py-3 rounded-xl bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2"
+                            className="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition"
                         >
                             <PhoneCall className="w-4 h-4" /> জরুরি টেকনিশিয়ানকে কল করুন
                         </a>
