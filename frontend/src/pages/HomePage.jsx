@@ -149,7 +149,13 @@ export default function HomePage() {
                                 সঠিক ওজন ও সরকারি নির্ধারিত মূল্যে সরাসরি গোডাউন থেকে ৩০-৪৫ মিনিটে হোম ডেলিভারি।
                             </p>
                         </div>
-                        <Truck className="w-12 h-12 sm:w-16 sm:h-16 text-white/90 shrink-0" />
+                        <div className="w-20 h-20 sm:w-28 sm:h-24 rounded-2xl overflow-hidden border-2 border-white/25 shadow-lg shrink-0 bg-slate-800">
+                            <img
+                                src="/logo.jpg"
+                                alt="গ্যাস লাগবে লোগো"
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
                     </div>
                 </section>
 

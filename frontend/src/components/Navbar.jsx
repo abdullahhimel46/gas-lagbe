@@ -32,14 +32,13 @@ export default function Navbar({ onQuickRefill }) {
     <header className="sticky top-0 z-40 w-full">
       {/* স্তর ১: টপ স্মার্ট অ্যাকশন বার (সরকারি রেট বাদ দিয়ে WhatsApp ও সাইজ গাইড যুক্ত) */}
       <div
-        className={`bg-slate-900 text-slate-200 text-xs transition-all duration-300 overflow-hidden ${
-          scrolled ? 'max-h-0 py-0 opacity-0' : 'max-h-11 py-1.5 opacity-100'
-        }`}
+        className={`bg-slate-900 text-slate-200 text-xs transition-all duration-300 overflow-hidden ${scrolled ? 'max-h-0 py-0 opacity-0' : 'max-h-11 py-1.5 opacity-100'
+          }`}
       >
         <div className="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2">
           {/* বাম পাশ: হোয়াটসঅ্যাপ ওয়ান-ট্যাপ অর্ডার */}
           <a
-            href="https://wa.me/8801700000000?text=আসসালামু%20আলাইকুম,%20আমার%20একটি%20গ্যাস%20সিলিন্ডার%20লাগবে।"
+            href="https://wa.me/8801518600216?text=আসসালামু%20আলাইকুম,%20আমার%20একটি%20গ্যাস%20সিলিন্ডার%20লাগবে।"
             target="_blank"
             rel="noreferrer"
             className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-semibold transition truncate"
@@ -67,18 +66,21 @@ export default function Navbar({ onQuickRefill }) {
 
       {/* স্তর ২: মেইন স্টিকি ন্যাভবার */}
       <div
-        className={`transition-all duration-300 border-b ${
-          scrolled
-            ? 'bg-white/90 backdrop-blur-md shadow-sm border-slate-200/80 py-2.5'
-            : 'bg-white border-slate-200 py-3'
-        }`}
+        className={`transition-all duration-300 border-b ${scrolled
+          ? 'bg-white/90 backdrop-blur-md shadow-sm border-slate-200/80 py-2.5'
+          : 'bg-white border-slate-200 py-3'
+          }`}
       >
         <div className="max-w-6xl mx-auto px-4 flex items-center justify-between gap-3">
           {/* বাম পাশ: ব্র্যান্ড লোগো + এরিয়া সিলেক্টর */}
           <div className="flex items-center gap-3 sm:gap-4">
             <a href="#" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white shadow-sm group-hover:rotate-6 transition-transform">
-                <Flame className="w-6 h-6 fill-amber-200 text-white" />
+              <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                <img
+                  src="/logo.jpg"
+                  alt="গ্যাস লাগবে লোগো"
+                  className="w-full h-full object-cover"
+                />
               </div>
               <div>
                 <span className="font-extrabold text-xl tracking-tight text-slate-900 block leading-none">
@@ -113,9 +115,8 @@ export default function Navbar({ onQuickRefill }) {
                         setSelectedArea(area);
                         setAreaOpen(false);
                       }}
-                      className={`w-full text-left px-3.5 py-2 text-xs font-medium hover:bg-orange-50 hover:text-orange-600 transition flex items-center justify-between ${
-                        selectedArea === area ? 'text-orange-600 font-bold bg-orange-50/70' : 'text-slate-700'
-                      }`}
+                      className={`w-full text-left px-3.5 py-2 text-xs font-medium hover:bg-orange-50 hover:text-orange-600 transition flex items-center justify-between ${selectedArea === area ? 'text-orange-600 font-bold bg-orange-50/70' : 'text-slate-700'
+                        }`}
                     >
                       <span>{area}</span>
                       {selectedArea === area && <span className="text-[10px] text-emerald-600">● সক্রিয়</span>}
@@ -162,7 +163,7 @@ export default function Navbar({ onQuickRefill }) {
 
             {/* হটলাইন কল বাটন */}
             <a
-              href="tel:+8801700000000"
+              href="tel:+8801518600216"
               title="সরাসরি কল করে অর্ডার করুন"
               className="p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 text-xs sm:text-sm font-bold transition"
             >

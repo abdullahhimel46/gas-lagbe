@@ -106,8 +106,13 @@ export default function CheckoutModal({ cylinder, orderType, onClose }) {
 
                 {orderSuccess ? (
                     <div className="py-5 text-center space-y-3.5 animate-slide-up">
-                        <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mx-auto">
-                            <CheckCircle2 className="w-11 h-11 text-emerald-500 animate-bounce" />
+                        <div className="relative w-16 h-16 mx-auto">
+                            <img
+                                src="/logo.jpg"
+                                alt="গ্যাস লাগবে"
+                                className="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-200"
+                            />
+                            <CheckCircle2 className="w-6 h-6 text-emerald-500 bg-white rounded-full absolute -bottom-1 -right-1 shadow-xs" />
                         </div>
                         <div className="space-y-1">
                             <h4 className="font-bold text-xl text-slate-900">

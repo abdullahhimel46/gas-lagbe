@@ -104,8 +104,12 @@ export default function Footer({ onOpenTrack }) {
                         {/* কলাম ১: ব্র্যান্ড ও লাইভ গোডাউন স্ট্যাটাস */}
                         <div className="space-y-3.5">
                             <div className="flex items-center gap-2.5">
-                                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white">
-                                    <Flame className="w-5 h-5 fill-amber-200" />
+                                <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-700 shrink-0">
+                                    <img
+                                        src="/logo.jpg"
+                                        alt="গ্যাস লাগবে লোগো"
+                                        className="w-full h-full object-cover"
+                                    />
                                 </div>
                                 <span className="font-extrabold text-xl text-white tracking-tight">
                                     গ্যাস <span className="text-orange-500">লাগবে</span>
@@ -178,10 +182,10 @@ export default function Footer({ onOpenTrack }) {
                                     </li>
                                     <li className="pt-1">
                                         <a
-                                            href="tel:+8801700000000"
+                                            href="tel:+8801518600216"
                                             className="inline-flex items-center gap-1.5 text-orange-400 hover:text-orange-300 font-bold"
                                         >
-                                            <PhoneCall className="w-3.5 h-3.5" /> ০১৭০০-০০০০০০
+                                            <PhoneCall className="w-3.5 h-3.5" /> ০১৫১৮-৬০০২১৬
                                         </a>
                                     </li>
                                 </ul>
@@ -292,7 +296,7 @@ export default function Footer({ onOpenTrack }) {
                     </button>
 
                     <a
-                        href="tel:+8801700000000"
+                        href="tel:+8801518600216"
                         onClick={() => setActiveMobileTab('call')}
                         className="flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-bold text-emerald-700 bg-emerald-50 active:scale-90 transition"
                     >
@@ -331,7 +335,7 @@ export default function Footer({ onOpenTrack }) {
                         </div>
 
                         <a
-                            href="tel:+8801700000000"
+                            href="tel:+8801518600216"
                             className="w-full py-3 rounded-xl bg-orange-600 text-white font-bold text-sm flex items-center justify-center gap-2"
                         >
                             <PhoneCall className="w-4 h-4" /> জরুরি টেকনিশিয়ানকে কল করুন
