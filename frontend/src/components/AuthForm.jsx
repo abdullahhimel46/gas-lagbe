@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import {
+    Bike,
     CheckCircle2,
+    CreditCard,
     Eye,
     EyeOff,
+    FileText,
     Lock,
     MapPin,
     Phone,
@@ -10,6 +13,7 @@ import {
     User,
 } from 'lucide-react';
 import api from '../api/axios';
+import useDeliveryAreas from '../hooks/useDeliveryAreas';
 
 const AUTH_CONFIG = {
     login: {
@@ -38,16 +42,62 @@ const AUTH_CONFIG = {
         switchLabel: 'সাইন ইন করুন',
         switchHref: '/login',
     },
+    rider_login: {
+        badge: 'রাইডার পোর্টাল',
+        title: 'রাইডার অ্যাকাউন্টে প্রবেশ করুন',
+        subtitle: 'অ্যাসাইন করা ডেলিভারি দেখতে ও স্ট্যাটাস আপডেট করতে সাইন ইন করুন।',
+        submitLabel: 'রাইডার সাইন ইন',
+        submittingLabel: 'যাচাই করা হচ্ছে...',
+        endpoint: '/auth/rider/login',
+        successTitle: 'রাইডার সাইন ইন সফল হয়েছে!',
+        successMessage: 'আপনাকে রাইডার ড্যাশবোর্ডে নিয়ে যাওয়া হচ্ছে...',
+        switchPrompt: 'নতুন রাইডার?',
+        switchLabel: 'রাইডার হিসেবে যোগ দিন',
+        switchHref: '/rider/register',
+    },
+    rider_register: {
+        badge: 'রাইডার হিসেবে যোগ দিন',
+        title: 'ফ্রি রাইডার অ্যাকাউন্ট তৈরি করুন',
+        subtitle: 'আপনার এনআইডি, ড্রাইভিং লাইসেন্স ও মোবাইল নম্বর দিয়ে আবেদন করুন।',
+        submitLabel: 'আবেদন জমা দিন',
+        submittingLabel: 'জমা হচ্ছে...',
+        endpoint: '/auth/rider/register',
+        successTitle: 'আবেদন জমা হয়েছে!',
+        successMessage: 'অ্যাডমিন অ্যাপ্রুভ করলে আপনি ডেলিভারি নিতে পারবেন।',
+        switchPrompt: 'আগে থেকেই রাইডার অ্যাকাউন্ট আছে?',
+        switchLabel: 'রাইডার সাইন ইন করুন',
+        switchHref: '/rider/login',
+    },
 };
 
-export default function AuthForm({ mode = 'login', onNavigate }) {
-    const config = AUTH_CONFIG[mode] || AUTH_CONFIG.login;
+function AuthInteractiveBadge({ isRider }) {
+    const Icon = isRider ? Bike : User;
+    const title = isRider ? 'গ্যাস লাগবে রাইডার পোর্টাল' : 'গ্যাস লাগবে অ্যাকাউন্ট';
+
+    return (
+        <div
+            title={title}
+            className="group w-12 h-12 rounded-2xl bg-brand-soft border border-orange-200 flex items-center justify-center shrink-0 shadow-xs hover:bg-brand hover:border-brand transition-all duration-200 cursor-pointer"
+        >
+            <Icon className="w-6 h-6 text-brand group-hover:text-white group-hover:scale-110 group-hover:-rotate-6 transition-all duration-200" />
+        </div>
+    );
+}
+
+export default function AuthForm({ mode = 'login', role = 'customer', onNavigate }) {
+    const deliveryAreas = useDeliveryAreas();
+    const configKey = role === 'rider' ? `rider_${mode}` : mode;
+    const config = AUTH_CONFIG[configKey] || AUTH_CONFIG.login;
     const isRegister = mode === 'register';
+    const isRider = role === 'rider';
 
     const [formData, setFormData] = useState({
         name: '',
         phone: '',
         address: '',
+        nid: '',
+        drivingLicense: '',
+        area: '',
         password: '',
     });
     const [showPassword, setShowPassword] = useState(false);
@@ -81,12 +131,21 @@ export default function AuthForm({ mode = 'login', onNavigate }) {
 
         setSubmitting(true);
         const payload = isRegister
-            ? {
-                  name: formData.name.trim(),
-                  phone: formData.phone.trim(),
-                  address: formData.address.trim(),
-                  password: formData.password,
-              }
+            ? isRider
+                ? {
+                      name: formData.name.trim(),
+                      phone: formData.phone.trim(),
+                      nid: formData.nid.trim() || undefined,
+                      drivingLicense: formData.drivingLicense.trim() || undefined,
+                      area: formData.area || undefined,
+                      password: formData.password,
+                  }
+                : {
+                      name: formData.name.trim(),
+                      phone: formData.phone.trim(),
+                      address: formData.address.trim(),
+                      password: formData.password,
+                  }
             : {
                   phone: formData.phone.trim(),
                   password: formData.password,
@@ -101,12 +160,13 @@ export default function AuthForm({ mode = 'login', onNavigate }) {
             setSubmitting(false);
             setSuccess(true);
             setTimeout(() => {
+                const target = isRider && isRegister ? '/rider/login' : '/';
                 if (onNavigate) {
-                    onNavigate('/');
+                    onNavigate(target);
                 } else {
-                    window.location.href = '/';
+                    window.location.href = target;
                 }
-            }, 1400);
+            }, 1800);
         }
     };
 
@@ -122,11 +182,7 @@ export default function AuthForm({ mode = 'login', onNavigate }) {
                         {config.subtitle}
                     </p>
                 </div>
-                <img
-                    src="/logo.jpg"
-                    alt="গ্যাস লাগবে"
-                    className="w-12 h-12 rounded-xl object-cover border border-slate-200 shrink-0"
-                />
+                <AuthInteractiveBadge isRider={isRider} />
             </div>
 
             {success ? (
@@ -185,7 +241,67 @@ export default function AuthForm({ mode = 'login', onNavigate }) {
                         </div>
                     </div>
 
-                    {isRegister && (
+                    {isRegister && isRider && (
+                        <>
+                            <div>
+                                <label htmlFor="rider-nid" className="ui-label">
+                                    এনআইডি (NID) নম্বর
+                                </label>
+                                <div className="relative">
+                                    <CreditCard className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                    <input
+                                        id="rider-nid"
+                                        type="text"
+                                        value={formData.nid}
+                                        onChange={updateField('nid')}
+                                        placeholder="১০ বা ১৭ সংখ্যার এনআইডি নম্বর"
+                                        className="ui-input pl-10"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="rider-license" className="ui-label">
+                                    ড্রাইভিং লাইসেন্স নম্বর (ঐচ্ছিক)
+                                </label>
+                                <div className="relative">
+                                    <FileText className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                    <input
+                                        id="rider-license"
+                                        type="text"
+                                        value={formData.drivingLicense}
+                                        onChange={updateField('drivingLicense')}
+                                        placeholder="ড্রাইভিং লাইসেন্স নম্বর লিখুন"
+                                        className="ui-input pl-10"
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="rider-area" className="ui-label">
+                                    ডেলিভারি এলাকা (ঐচ্ছিক)
+                                </label>
+                                <div className="relative">
+                                    <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    <select
+                                        id="rider-area"
+                                        value={formData.area}
+                                        onChange={updateField('area')}
+                                        className="ui-input pl-10"
+                                    >
+                                        <option value="">এলাকা নির্বাচন করুন (ঐচ্ছিক)</option>
+                                        {deliveryAreas.map((area) => (
+                                            <option key={area} value={area}>
+                                                {area}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        </>
+                    )}
+
+                    {isRegister && !isRider && (
                         <div>
                             <label htmlFor="auth-address" className="ui-label">
                                 ডেলিভারি ঠিকানা (ঐচ্ছিক)
@@ -249,15 +365,48 @@ export default function AuthForm({ mode = 'login', onNavigate }) {
                 </form>
             )}
 
-            <div className="border-t border-slate-100 pt-4 text-center text-xs text-slate-600">
-                <span>{config.switchPrompt} </span>
-                <a
-                    href={config.switchHref}
-                    onClick={handleSwitch}
-                    className="font-bold text-brand hover:text-brand-dark transition"
-                >
-                    {config.switchLabel}
-                </a>
+            <div className="border-t border-slate-100 pt-4 space-y-3 text-center text-xs text-slate-600">
+                <div>
+                    <span>{config.switchPrompt} </span>
+                    <a
+                        href={config.switchHref}
+                        onClick={handleSwitch}
+                        className="font-bold text-brand hover:text-brand-dark transition"
+                    >
+                        {config.switchLabel}
+                    </a>
+                </div>
+
+                {!isRider && (
+                    <div className="pt-2 border-t border-slate-100">
+                        <a
+                            href="/rider/login"
+                            onClick={(e) => {
+                                if (!onNavigate) return;
+                                e.preventDefault();
+                                onNavigate('/rider/login');
+                            }}
+                            className="group ui-card-interactive bg-brand-soft/70 border-orange-200/80 p-3 flex items-center justify-between gap-3 text-left"
+                        >
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-white border border-orange-200 flex items-center justify-center shrink-0">
+                                    <Bike className="w-4 h-4 text-brand group-hover:translate-x-0.5 group-hover:-rotate-6 transition-transform" />
+                                </div>
+                                <div>
+                                    <p className="font-bold text-slate-900 text-xs">
+                                        আপনি কি রাইডার?
+                                    </p>
+                                    <p className="font-semibold text-brand group-hover:text-brand-dark text-xs transition">
+                                        রাইডার পোর্টালে নিয়ে যান
+                                    </p>
+                                </div>
+                            </div>
+                            <span className="text-brand font-bold text-sm group-hover:translate-x-0.5 transition-transform">
+                                →
+                            </span>
+                        </a>
+                    </div>
+                )}
             </div>
         </div>
     );

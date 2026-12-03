@@ -247,7 +247,7 @@ export default function Footer({ onOpenTrack }) {
                                 </svg>
                                 Facebook পেজ
                             </a>
-                            <a href="/login" className="hover:text-slate-300 transition">
+                            <a href="/rider/login" className="hover:text-slate-300 transition">
                                 স্টাফ / রাইডার পোর্টাল
                             </a>
                         </div>
