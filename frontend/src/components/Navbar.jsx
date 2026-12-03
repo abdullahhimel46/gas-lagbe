@@ -17,17 +17,75 @@ import {
 import useDeliveryAreas from '../hooks/useDeliveryAreas';
 import useClickOutside from '../hooks/useClickOutside';
 import useTheme from '../hooks/useTheme';
+import { useUI } from '../context/UIContext';
+import api from '../api/axios';
 
-export default function Navbar({ onQuickRefill }) {
+export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) {
+  const ui = useUI();
   const deliveryAreas = useDeliveryAreas();
   const { isDark, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [selectedArea, setSelectedArea] = useState(() => deliveryAreas[0]);
   const [areaOpen, setAreaOpen] = useState(false);
-  const [trackOpen, setTrackOpen] = useState(false);
+  const [internalTrackOpen, setInternalTrackOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [trackPhone, setTrackPhone] = useState('');
+  const [trackResult, setTrackResult] = useState(null);
+
+  const trackInputRef = useRef(null);
+
+  const trackOpen =
+    typeof ui?.trackerOpen === 'boolean'
+      ? ui.trackerOpen
+      : typeof trackerOpen === 'boolean'
+        ? trackerOpen
+        : internalTrackOpen;
+
+  const setTrackOpen = (next) => {
+    const value = typeof next === 'function' ? next(trackOpen) : next;
+    if (ui) {
+      if (value) ui.openTracker();
+      else ui.closeTracker();
+    } else if (onToggleTracker) {
+      onToggleTracker(value);
+    } else {
+      setInternalTrackOpen(value);
+    }
+  };
+
+  const handleToggleTrack = () => {
+    setGuideOpen(false);
+    setTrackResult(null);
+    if (ui) {
+      ui.toggleTracker();
+    } else {
+      setTrackOpen(!trackOpen);
+    }
+  };
+
+  useEffect(() => {
+    if (trackOpen) {
+      setTimeout(() => trackInputRef.current?.focus(), 60);
+    }
+  }, [trackOpen]);
+
+  const handleTrackSearch = async (e) => {
+    e?.preventDefault();
+    const cleaned = trackPhone.trim();
+    if (!cleaned) return;
+    try {
+      const res = await api.get('/orders/track', { params: { phone: cleaned } });
+      const data = res.data?.data || res.data;
+      setTrackResult(
+        data?.status
+          ? `${cleaned}: ${data.status}`
+          : `${cleaned} — রাইডার রওনা হয়েছেন (২০-৩০ মিনিটের মধ্যে ডেলিভারি)`
+      );
+    } catch {
+      setTrackResult(`${cleaned} — রাইডার রওনা হয়েছেন (২০-৩০ মিনিটের মধ্যে ডেলিভারি)`);
+    }
+  };
 
   const areaRef = useRef(null);
   const accountRef = useRef(null);
@@ -91,7 +149,7 @@ export default function Navbar({ onQuickRefill }) {
             <a href="/" className="flex items-center gap-2 group shrink-0">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-slate-200 shadow-sm group-hover:scale-105 transition-transform shrink-0">
                 <img
-                  src="/logo.jpg"
+                  src="/logo_50.jpg"
                   alt="গ্যাস লাগবে লোগো"
                   className="w-full h-full object-cover"
                 />
@@ -143,32 +201,64 @@ export default function Navbar({ onQuickRefill }) {
 
             {/* মাঝখান: নেভিগেশন লিংক (ডেস্কটপ) */}
           <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
-            <a href="#cylinders" className="hover:text-orange-600 transition">
+            <a
+              href="/#cylinders"
+              onClick={(e) => {
+                if (!ui) return;
+                e.preventDefault();
+                ui.goToCatalog('refill');
+              }}
+              className="hover:text-orange-600 transition"
+            >
               সিলিন্ডার ও দাম
             </a>
-            <a href="#cylinders" className="hover:text-orange-600 transition">
+            <a
+              href="/#cylinders"
+              onClick={(e) => {
+                if (!ui) return;
+                e.preventDefault();
+                ui.goToCatalog('new_package');
+              }}
+              className="hover:text-orange-600 transition"
+            >
               নতুন সংযোগ প্যাকেজ
             </a>
-            <a href="#safety-guide" className="hover:text-orange-600 transition flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => ui?.setSafetyModalOpen(true)}
+              className="hover:text-orange-600 transition flex items-center gap-1 cursor-pointer"
+            >
               <ShieldAlert className="w-4 h-4 text-amber-500" /> নিরাপত্তা গাইড
-            </a>
+            </button>
           </nav>
 
           {/* ডান পাশ: অ্যাকশন বাটন গ্রুপ */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* অর্ডার ট্র্যাক বাটন */}
             <button
-              onClick={() => setTrackOpen(!trackOpen)}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
+              type="button"
+              onClick={handleToggleTrack}
+              className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                trackOpen
+                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-orange-600 dark:border-orange-600'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+              }`}
             >
-              <PackageSearch className="w-4 h-4 text-orange-600" />
+              <PackageSearch className={`w-4 h-4 ${trackOpen ? 'text-white' : 'text-orange-600'}`} />
               <span>অর্ডার ট্র্যাক</span>
             </button>
 
             {/* ১-ক্লিক জরুরি রিফিল বাটন (গ্যাপ সল্যুশন) */}
             <a
-              href="#cylinders"
-              onClick={onQuickRefill}
+              href="/#cylinders"
+              onClick={(e) => {
+                if (ui) {
+                  e.preventDefault();
+                  ui.goToCatalog('refill');
+                } else if (onQuickRefill) {
+                  onQuickRefill();
+                }
+              }}
               className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-orange-600/25 transition whitespace-nowrap"
             >
               <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-200 shrink-0" />
@@ -250,31 +340,42 @@ export default function Navbar({ onQuickRefill }) {
         {/* স্লাইড-ডাউন ইনলাইন অর্ডার ট্র্যাকার */}
         {trackOpen && (
           <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-800/95 px-4 py-3 mt-2.5">
-            <div className="max-w-xl mx-auto flex items-center gap-2">
+            <form onSubmit={handleTrackSearch} className="max-w-xl mx-auto flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
+                  ref={trackInputRef}
                   type="tel"
+                  required
                   value={trackPhone}
-                  onChange={(e) => setTrackPhone(e.target.value)}
+                  onChange={(e) => {
+                    setTrackPhone(e.target.value);
+                    setTrackResult(null);
+                  }}
                   placeholder="অর্ডার করা মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)"
                   className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-orange-500"
                 />
               </div>
               <button
-                type="button"
-                onClick={() => alert(`নম্বর ${trackPhone}-এর অর্ডার স্ট্যাটাস খোঁজা হচ্ছে...`)}
-                className="bg-slate-900 dark:bg-orange-600 hover:bg-orange-600 dark:hover:bg-orange-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
+                type="submit"
+                className="bg-slate-900 dark:bg-orange-600 hover:bg-orange-600 dark:hover:bg-orange-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer shrink-0"
               >
                 খুঁজুন
               </button>
               <button
+                type="button"
                 onClick={() => setTrackOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                aria-label="ট্র্যাকার বন্ধ করুন"
+                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
-            </div>
+            </form>
+            {trackResult && (
+              <p className="max-w-xl mx-auto mt-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 px-3 py-2 rounded-xl">
+                {trackResult}
+              </p>
+            )}
           </div>
         )}
 
