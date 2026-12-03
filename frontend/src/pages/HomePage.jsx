@@ -8,6 +8,7 @@ import {
     Truck,
 } from 'lucide-react';
 import api from '../api/axios';
+import { useUI } from '../context/UIContext';
 import Navbar from '../components/Navbar';
 import CylinderCard from '../components/CylinderCard';
 import CheckoutModal from '../components/CheckoutModal';
@@ -70,11 +71,14 @@ const TRUST_BADGES = [
 ];
 
 export default function HomePage() {
+    const ui = useUI();
     const [cylinders, setCylinders] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [orderType, setOrderType] = useState('refill');
+    const [localOrderType, setLocalOrderType] = useState('refill');
     const [selectedCylinder, setSelectedCylinder] = useState(null);
-    const [trackerOpen, setTrackerOpen] = useState(false);
+
+    const orderType = ui?.orderType ?? localOrderType;
+    const setOrderType = ui?.setOrderType ?? setLocalOrderType;
 
     const catalogRef = useRef(null);
 
@@ -129,10 +133,7 @@ export default function HomePage() {
 
     return (
         <div id="top" className="min-h-screen flex flex-col bg-canvas dark:bg-slate-950 text-slate-800 dark:text-slate-100 transition-colors duration-200">
-            <Navbar
-                trackerOpen={trackerOpen}
-                onToggleTracker={setTrackerOpen}
-            />
+            <Navbar />
 
             <main className="flex-1 app-container w-full pt-5 space-y-6">
                 {/* হিরো প্রোমো ব্যানার */}
@@ -160,7 +161,7 @@ export default function HomePage() {
                 </section>
 
                 {/* অর্ডার টাইপ সেগমেন্টেড টগল */}
-                <section ref={catalogRef} className="ui-card p-1.5 scroll-mt-20">
+                <section id="cylinders" ref={catalogRef} className="ui-card p-1.5 scroll-mt-24">
                     <div className="grid grid-cols-2 gap-1.5">
                         <button
                             type="button"
@@ -255,7 +256,6 @@ export default function HomePage() {
             </main>
 
             <Footer
-                onOpenTracker={() => setTrackerOpen(true)}
                 onSelectOrderType={handleSelectOrderTypeFromFooter}
                 onSelectB2B={handleSelectB2B}
             />
