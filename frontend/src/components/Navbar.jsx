@@ -10,6 +10,7 @@ import {
   Search,
   X,
   HelpCircle,
+  UserPlus,
 } from 'lucide-react';
 
 const DELIVERY_AREAS = ['সদর এলাকা', 'স্টেশন রোড', 'কলেজ পাড়া', 'নিউ মার্কেট', 'উপশহর'];
@@ -20,6 +21,7 @@ export default function Navbar({ onQuickRefill }) {
   const [areaOpen, setAreaOpen] = useState(false);
   const [trackOpen, setTrackOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [trackPhone, setTrackPhone] = useState('');
 
   useEffect(() => {
@@ -170,6 +172,48 @@ export default function Navbar({ onQuickRefill }) {
               <PhoneCall className="w-4 h-4" />
               <span className="hidden md:inline">হটলাইন</span>
             </a>
+
+            {/* সাইন ইন / অ্যাকাউন্ট আইকন বাটন */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setAccountOpen(!accountOpen);
+                  setAreaOpen(false);
+                }}
+                title="সাইন ইন / অ্যাকাউন্ট"
+                aria-label="সাইন ইন"
+                className="group p-2 rounded-xl bg-orange-50 hover:bg-orange-600 text-orange-600 hover:text-white border border-orange-200 hover:border-orange-600 active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200 group-hover:scale-110" />
+              </button>
+
+              {accountOpen && (
+                <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-slide-down">
+                  <p className="px-3.5 py-1.5 text-[11px] font-bold text-slate-400 border-b border-slate-100">
+                    অ্যাকাউন্ট ও পোর্টাল
+                  </p>
+                  <a
+                    href="/login"
+                    className="block px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition"
+                  >
+                    সাইন ইন করুন
+                  </a>
+                  <a
+                    href="/register"
+                    className="block px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition"
+                  >
+                    নতুন অ্যাকাউন্ট খুলুন
+                  </a>
+                  <a
+                    href="/login"
+                    className="block px-3.5 py-2 text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800 border-t border-slate-100 mt-1 pt-2 transition"
+                  >
+                    স্টাফ / রাইডার পোর্টাল
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

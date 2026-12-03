@@ -169,7 +169,7 @@ export default function Footer({ onOpenTrack }) {
                                 <ul className="space-y-2 text-slate-400">
                                     <li className="flex items-start gap-1.5">
                                         <MapPin className="w-3.5 h-3.5 text-orange-500 shrink-0 mt-0.5" />
-                                        <span>প্রধান গোডাউন, সদর রোড এলাকা</span>
+                                        <span>আরামবাগ, নুরানী একাডেমীর বিপরীত পার্শ্বে </span>
                                     </li>
                                     <li className="flex items-center gap-1.5">
                                         <Mail className="w-3.5 h-3.5 text-orange-500 shrink-0" />
