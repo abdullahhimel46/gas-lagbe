@@ -18,15 +18,15 @@ export default defineConfig({
                 display: 'standalone',
                 icons: [
                     {
-                        src: '/icon.svg',
-                        sizes: 'any',
-                        type: 'image/svg+xml',
+                        src: '/logo_whiteBG.jpg',
+                        sizes: '512x512',
+                        type: 'image/jpeg',
                         purpose: 'any maskable',
                     },
                     {
-                        src: '/logo.jpg',
-                        sizes: '512x512',
-                        type: 'image/jpeg',
+                        src: '/icon.svg',
+                        sizes: 'any',
+                        type: 'image/svg+xml',
                     },
                 ],
             },
