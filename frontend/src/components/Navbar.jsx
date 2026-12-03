@@ -134,7 +134,7 @@ export default function Navbar({ onQuickRefill }) {
             <a href="#cylinders" className="hover:text-orange-600 transition">
               নতুন সংযোগ প্যাকেজ
             </a>
-            <a href="#safety" className="hover:text-orange-600 transition flex items-center gap-1">
+            <a href="#safety-guide" className="hover:text-orange-600 transition flex items-center gap-1">
               <ShieldAlert className="w-4 h-4 text-amber-500" /> নিরাপত্তা গাইড
             </a>
           </nav>
