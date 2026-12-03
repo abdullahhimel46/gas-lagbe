@@ -11,12 +11,16 @@ import {
   X,
   HelpCircle,
   UserPlus,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import useDeliveryAreas from '../hooks/useDeliveryAreas';
 import useClickOutside from '../hooks/useClickOutside';
+import useTheme from '../hooks/useTheme';
 
 export default function Navbar({ onQuickRefill }) {
   const deliveryAreas = useDeliveryAreas();
+  const { isDark, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
   const [selectedArea, setSelectedArea] = useState(() => deliveryAreas[0]);
   const [areaOpen, setAreaOpen] = useState(false);
@@ -65,10 +69,11 @@ export default function Navbar({ onQuickRefill }) {
               setGuideOpen(!guideOpen);
               setTrackOpen(false);
             }}
-            className="flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-semibold shrink-0 cursor-pointer"
+            className="flex items-center gap-1 text-amber-300 hover:text-amber-200 font-semibold shrink-0 cursor-pointer"
           >
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>কোন সিলিন্ডার লাগবে? (২২ মিমি / ২০ মিমি গাইড)</span>
+            <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">কোন সিলিন্ডার লাগবে? (২২ মিমি / ২০ মিমি গাইড)</span>
+            <span className="sm:hidden">সাইজ গাইড</span>
           </button>
         </div>
       </div>
@@ -76,40 +81,40 @@ export default function Navbar({ onQuickRefill }) {
       {/* স্তর ২: মেইন স্টিকি ন্যাভবার */}
       <div
         className={`transition-all duration-300 border-b ${scrolled
-          ? 'bg-white/90 backdrop-blur-md shadow-sm border-slate-200/80 py-2.5'
-          : 'bg-white border-slate-200 py-3'
+          ? 'bg-white/90 dark:bg-slate-900/90 backdrop-blur-md shadow-sm border-slate-200/80 dark:border-slate-800 py-2.5'
+          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 py-3'
           }`}
       >
-        <div className="max-w-6xl mx-auto px-4 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex items-center justify-between gap-2">
           {/* বাম পাশ: ব্র্যান্ড লোগো + এরিয়া সিলেক্টর */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            <a href="/" className="flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-xl overflow-hidden border border-slate-200 shadow-sm group-hover:scale-105 transition-transform shrink-0">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <a href="/" className="flex items-center gap-2 group shrink-0">
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-slate-200 shadow-sm group-hover:scale-105 transition-transform shrink-0">
                 <img
                   src="/logo.jpg"
                   alt="গ্যাস লাগবে লোগো"
                   className="w-full h-full object-cover"
                 />
               </div>
-              <div>
-                <span className="font-extrabold text-xl tracking-tight text-slate-900 block leading-none">
-                  গ্যাস <span className="text-orange-600">লাগবে</span>
+              <div className="min-w-0">
+                <span className="font-extrabold text-base sm:text-xl tracking-tight text-slate-900 dark:text-white block leading-none whitespace-nowrap">
+                  গ্যাস <span className="text-orange-600 dark:text-orange-400">লাগবে</span>
                 </span>
-                <span className="text-[11px] font-semibold text-emerald-600 block mt-1">
+                <span className="hidden sm:block text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-1 whitespace-nowrap">
                   ৩০-৪৫ মিনিটে হোম ডেলিভারি
                 </span>
               </div>
             </a>
 
             {/* এরিয়া সিলেক্টর পিল */}
-            <div ref={areaRef} className="relative">
+            <div ref={areaRef} className="relative min-w-0">
               <button
                 onClick={() => setAreaOpen(!areaOpen)}
-                className="flex items-center gap-1 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200/80 px-2.5 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer"
+                className="flex items-center gap-1 bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200/80 px-2 sm:px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition cursor-pointer max-w-[105px] sm:max-w-none"
               >
                 <MapPin className="w-3.5 h-3.5 text-orange-600 shrink-0" />
-                <span className="max-w-[85px] sm:max-w-none truncate">{selectedArea}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-orange-600" />
+                <span className="truncate">{selectedArea}</span>
+                <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-orange-600 shrink-0" />
               </button>
 
               {areaOpen && (
@@ -136,8 +141,8 @@ export default function Navbar({ onQuickRefill }) {
             </div>
           </div>
 
-          {/* মাঝখান: নেভিগেশন লিংক (ডেস্কটপ) */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+            {/* মাঝখান: নেভিগেশন লিংক (ডেস্কটপ) */}
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
             <a href="#cylinders" className="hover:text-orange-600 transition">
               সিলিন্ডার ও দাম
             </a>
@@ -150,35 +155,50 @@ export default function Navbar({ onQuickRefill }) {
           </nav>
 
           {/* ডান পাশ: অ্যাকশন বাটন গ্রুপ */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* অর্ডার ট্র্যাক বাটন */}
             <button
               onClick={() => setTrackOpen(!trackOpen)}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
             >
               <PackageSearch className="w-4 h-4 text-orange-600" />
-              <span className="hidden sm:inline">অর্ডার ট্র্যাক</span>
+              <span>অর্ডার ট্র্যাক</span>
             </button>
 
             {/* ১-ক্লিক জরুরি রিফিল বাটন (গ্যাপ সল্যুশন) */}
             <a
               href="#cylinders"
               onClick={onQuickRefill}
-              className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-orange-600/25 transition"
+              className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-orange-600/25 transition whitespace-nowrap"
             >
-              <Zap className="w-4 h-4 fill-amber-200" />
-              <span>জরুরি রিফিল</span>
+              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-200 shrink-0" />
+              <span>রিফিল</span>
             </a>
 
             {/* হটলাইন কল বাটন */}
             <a
               href="tel:+8801518600216"
               title="সরাসরি কল করে অর্ডার করুন"
-              className="p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 text-xs sm:text-sm font-bold transition"
+              className="hidden sm:flex p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/70 items-center gap-1.5 text-xs sm:text-sm font-bold transition"
             >
               <PhoneCall className="w-4 h-4" />
               <span className="hidden md:inline">হটলাইন</span>
             </a>
+
+            {/* লাইট / ডার্ক থিম টগল বাটন */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
+              aria-label={isDark ? 'লাইট মোড' : 'ডার্ক মোড'}
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700 active:scale-95 flex items-center justify-center transition-all duration-200 cursor-pointer shrink-0"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 sm:w-5 sm:h-5" />
+              ) : (
+                <Moon className="w-4 h-4 sm:w-5 sm:h-5" />
+              )}
+            </button>
 
             {/* সাইন ইন / অ্যাকাউন্ট আইকন বাটন */}
             <div ref={accountRef} className="relative">
@@ -229,7 +249,7 @@ export default function Navbar({ onQuickRefill }) {
 
         {/* স্লাইড-ডাউন ইনলাইন অর্ডার ট্র্যাকার */}
         {trackOpen && (
-          <div className="border-t border-slate-100 bg-slate-50/95 px-4 py-3 mt-2.5">
+          <div className="border-t border-slate-100 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-800/95 px-4 py-3 mt-2.5">
             <div className="max-w-xl mx-auto flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -238,19 +258,19 @@ export default function Navbar({ onQuickRefill }) {
                   value={trackPhone}
                   onChange={(e) => setTrackPhone(e.target.value)}
                   placeholder="অর্ডার করা মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:border-orange-500"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-orange-500"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => alert(`নম্বর ${trackPhone}-এর অর্ডার স্ট্যাটাস খোঁজা হচ্ছে...`)}
-                className="bg-slate-900 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
+                className="bg-slate-900 dark:bg-orange-600 hover:bg-orange-600 dark:hover:bg-orange-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl transition cursor-pointer"
               >
                 খুঁজুন
               </button>
               <button
                 onClick={() => setTrackOpen(false)}
-                className="p-2 text-slate-400 hover:text-slate-700"
+                className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
