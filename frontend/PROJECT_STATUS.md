@@ -1,20 +1,18 @@
 # গ্যাস লাগবে (Gas Lagbe) — Frontend Project Status & Memory Bank
-## Read ../.agent/rules/memory.md first.
 
-> **Last Updated:** 2026-12-03  
+> **Last Updated:** 2026-12-04  
 > **Brand:** গ্যাস লাগবে (Bangla-first LPG Gas Delivery PWA)  
-> **Service Area:** চাঁপাইনবাবগঞ্জ (Chapainawabganj)
+> **Service Area:** চাঁপাইনবাবগঞ্জ (সদর, নিউ মার্কেট, কলেজ পাড়া, শিবগঞ্জ, গোমস্তাপুর ও আশেপাশে)
 
 ---
 
 ## 1. Tech Stack & Configuration
 - **Framework:** React + Vite (`vite.config.js` with `@vitejs/plugin-react`)
-- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`, `@theme` & `@layer components` in `src/index.css`)
-- **Font:** `Hind Siliguri` (loaded via Google Fonts in `index.html`)
-- **HTTP Client:** `axios` (`src/api/axios.js`, `baseURL`: `import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'`)
-- **Icons:** `lucide-react` + inline SVG where needed (note: `lucide-react` v1.x removed brand icons like `Facebook`)
-- **PWA:** `vite-plugin-pwa` (`manifest.name` & `short_name`: `গ্যাস লাগবে`, icons: `/icon.svg`, `/logo.jpg`)
-- **Deployment:** Vercel (`vercel.json` configured with SPA rewrites to `/index.html`; use `npm install --legacy-peer-deps` if `ERESOLVE` occurs)
+- **Styling:** Tailwind CSS v4 (`@tailwindcss/vite`, `@custom-variant dark`, `@layer components` in `src/index.css`)
+- **Font:** `Hind Siliguri` (Google Fonts in `index.html`)
+- **HTTP Client:** `axios` (`src/api/axios.js`)
+- **Icons:** `lucide-react` + inline SVG for `Facebook`
+- **PWA & Deploy:** `vite-plugin-pwa`, Vercel (`Root Directory: frontend`, `vercel.json` SPA rewrites)
 
 ---
 
