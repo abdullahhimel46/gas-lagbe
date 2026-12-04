@@ -1,17 +1,21 @@
 import { useState } from 'react';
 import { CheckCircle2, Minus, Plus, Truck, X } from 'lucide-react';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import { addOrder, toBnDigits } from '../utils/demoStore';
 
 export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCreated }) {
+    const auth = useAuth();
     const [formData, setFormData] = useState({
-        customerName: '',
-        phone: '',
-        address: '',
+        customerName: auth?.user?.name || '',
+        phone: auth?.user?.phone || '',
+        address: auth?.user?.address || '',
         quantity: 1,
     });
     const [submitting, setSubmitting] = useState(false);
     const [createdOrder, setCreatedOrder] = useState(null);
+    const [error, setError] = useState('');
+    const [isAuthError, setIsAuthError] = useState(false);
 
     if (!cylinder) return null;
 
@@ -34,6 +38,8 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSubmitting(true);
+        setError('');
+        setIsAuthError(false);
 
         const payload = {
             cylinderId: cylinder.id,
@@ -49,13 +55,27 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
         };
 
         try {
-            await api.post('/orders', payload);
-        } catch (err) {
-            console.log('অফলাইন ডেমো মোডে অর্ডার সংরক্ষিত:', err.message);
-        } finally {
-            const saved = addOrder(payload);
+            const res = await api.post('/orders', payload);
+            const serverOrder = res.data?.order || null;
+            const saved = addOrder({
+                ...payload,
+                ...(serverOrder?.trackingCode ? { orderCode: serverOrder.trackingCode } : {}),
+            });
             setCreatedOrder(saved);
             onOrderCreated?.(saved);
+        } catch (err) {
+            if (err.response?.status === 401) {
+                setIsAuthError(true);
+                setError('অর্ডার করতে অনুগ্রহ করে প্রথমে লগইন করুন।');
+            } else if (err.response?.data?.message) {
+                setError(err.response.data.message);
+            } else {
+                console.log('অফলাইন ডেমো মোডে অর্ডার সংরক্ষিত:', err.message);
+                const saved = addOrder(payload);
+                setCreatedOrder(saved);
+                onOrderCreated?.(saved);
+            }
+        } finally {
             setSubmitting(false);
         }
     };
@@ -238,6 +258,21 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
                                 </button>
                             </div>
                         </div>
+
+                        {error && (
+                            <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-3.5 py-2.5 text-xs sm:text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-2">
+                                <span>{error}</span>
+                                {isAuthError && (
+                                    <a
+                                        href={`/login?redirect=${encodeURIComponent(window.location.pathname)}`}
+                                        onClick={onClose}
+                                        className="font-bold underline shrink-0 text-red-800 dark:text-red-200"
+                                    >
+                                        লগইন করুন
+                                    </a>
+                                )}
+                            </div>
+                        )}
 
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
                             <div>

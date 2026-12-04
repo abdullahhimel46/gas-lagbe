@@ -164,10 +164,12 @@ export default function AuthForm({ mode = 'login', role = 'customer', onNavigate
 
             setSuccess(true);
             setTimeout(() => {
+                const redirectParam = new URLSearchParams(window.location.search).get('redirect');
                 let target = '/';
                 if (isRider && isRegister) target = '/rider/login';
                 else if (loggedUser?.role === 'rider') target = '/rider';
                 else if (loggedUser?.role === 'admin') target = '/admin';
+                else if (redirectParam && redirectParam.startsWith('/')) target = redirectParam;
 
                 if (onNavigate) {
                     onNavigate(target);

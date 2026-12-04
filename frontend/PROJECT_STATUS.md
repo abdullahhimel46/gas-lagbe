@@ -37,6 +37,7 @@
   - Customer: `login` (`/login`) & `register` (`/register`) with interactive `User` SVG badge + interactive `"আপনি কি রাইডার? / রাইডার পোর্টালে নিয়ে যান"` card
   - Rider: `rider_login` (`/rider/login`) & `rider_register` (`/rider/register`) with interactive `Bike` SVG badge, `মোবাইল নম্বর`, `এনআইডি (NID) নম্বর` (optional, no label suffix), `ড্রাইভিং লাইসেন্স নম্বর (ঐচ্ছিক)`, optional `ডেলিভারি এলাকা (ঐচ্ছিক)` via `useDeliveryAreas`, and Admin Approval Pending confirmation state
 - `src/pages/HomePage.jsx` — Hero promo banner, Refill vs New Package toggle, `GET /cylinders` catalog with skeleton loader & fallback data (`Bashundhara`, `Omera`, `Jamuna`), trust badges
+- `src/pages/ProductDetailsPage.jsx` — Daraz-style cylinder details (`/cylinders/:id`) with auth-gated checkout, variant toggle, and Similar Products
 - `src/pages/LoginPage.jsx`, `RegisterPage.jsx`, `RiderLoginPage.jsx`, `RiderRegisterPage.jsx`
 - `src/App.jsx` — Zero-dependency SPA router with `popstate` + global internal `<a>` click interception
 

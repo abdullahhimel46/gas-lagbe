@@ -223,7 +223,11 @@ export default function HomePage() {
                                     key={cylinder.id}
                                     cylinder={cylinder}
                                     orderType={orderType}
-                                    onSelect={setSelectedCylinder}
+                                    onSelect={(item) => {
+                                        const target = `/cylinders/${item.id}`;
+                                        if (ui?.navigate) ui.navigate(target);
+                                        else window.location.href = target;
+                                    }}
                                 />
                             ))}
                         </div>
