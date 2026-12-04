@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import api from '../api/axios';
 import useDeliveryAreas from '../hooks/useDeliveryAreas';
+import { useAuth } from '../context/AuthContext';
 
 const AUTH_CONFIG = {
     login: {
@@ -85,6 +86,7 @@ function AuthInteractiveBadge({ isRider }) {
 }
 
 export default function AuthForm({ mode = 'login', role = 'customer', onNavigate }) {
+    const auth = useAuth();
     const deliveryAreas = useDeliveryAreas();
     const configKey = role === 'rider' ? `rider_${mode}` : mode;
     const config = AUTH_CONFIG[configKey] || AUTH_CONFIG.login;
@@ -152,21 +154,34 @@ export default function AuthForm({ mode = 'login', role = 'customer', onNavigate
               };
 
         try {
-            await api.post(config.endpoint, payload);
-        } catch (err) {
-            // ব্যাকএন্ড অফলাইন থাকলে ডেমো মোডে সফল স্টেট দেখানো হচ্ছে
-            console.log('Auth demo mode:', err.message);
-        } finally {
-            setSubmitting(false);
+            const res = await api.post(config.endpoint, payload);
+            const data = res.data?.data || {};
+            const loggedUser = data.user;
+
+            if (!(isRider && isRegister) && data.token && loggedUser) {
+                auth?.login(data.token, loggedUser);
+            }
+
             setSuccess(true);
             setTimeout(() => {
-                const target = isRider && isRegister ? '/rider/login' : '/';
+                let target = '/';
+                if (isRider && isRegister) target = '/rider/login';
+                else if (loggedUser?.role === 'rider') target = '/rider';
+                else if (loggedUser?.role === 'admin') target = '/admin';
+
                 if (onNavigate) {
                     onNavigate(target);
                 } else {
                     window.location.href = target;
                 }
-            }, 1800);
+            }, 1400);
+        } catch (err) {
+            setError(
+                err?.response?.data?.message ||
+                    'সার্ভারের সাথে সংযোগ করা যায়নি, অনুগ্রহ করে আবার চেষ্টা করুন।'
+            );
+        } finally {
+            setSubmitting(false);
         }
     };
 

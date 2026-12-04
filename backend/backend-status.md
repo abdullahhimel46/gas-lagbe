@@ -23,8 +23,9 @@
 - `src/routes/cylinders.routes.js` — `GET /api/cylinders` (public) & `POST /api/cylinders` (admin-only).
 - `src/routes/areas.routes.js` — `GET /api/areas` (active delivery areas ordered by id).
 - `src/routes/inquiries.routes.js` — `POST /api/b2b-inquiries` (B2B bulk inquiry / callback submission).
+- `src/routes/auth.routes.js` — Customer/Admin/Rider auth (`register`, `login`, `rider/register`, `rider/login`, `me`).
 - `src/swagger.js` — OpenAPI 3.0.0 spec scanning `./src/index.js` and `./src/routes/*.js`.
-- `src/index.js` — Express app (`cors`, `express.json`), `/api-docs` (non-prod), `/api/health`, mounts `/api/cylinders`, `/api/areas`, `/api/b2b-inquiries`, exports `app`.
+- `src/index.js` — Express app (`cors`, `express.json`), `/api-docs` (non-prod), `/api/health`, mounts `/api/cylinders`, `/api/areas`, `/api/b2b-inquiries`, `/api/auth`, exports `app`.
 
 ---
 
@@ -42,12 +43,15 @@
 
 - `GET /api/areas` — Fetch active delivery areas (`id`, `name`, `bnName`, `deliveryCharge`).
 - `POST /api/b2b-inquiries` — Submit B2B inquiry (`phone` required, optional `businessName`, `contactName`, `areaId`, `estimatedQty`, `message`).
+- `POST /api/auth/register`, `POST /api/auth/login` — Customer/Admin registration & JWT login.
+- `POST /api/auth/rider/register`, `POST /api/auth/rider/login` — Rider application (`pending` approval) & approved rider JWT login.
+- `GET /api/auth/me` — Get current authenticated user profile (`requireAuth`).
 
 ---
 
 ## 5. Pending / Next Steps (Master Plan)
 - [x] **Phase 1:** `package.json` scripts, `bcryptjs` + `jsonwebtoken`, `auth.js` middleware, `seed.js`, `routes/cylinders.routes.js`.
 - [x] **Phase 2:** Public catalog & areas (`GET /api/areas`, `POST /api/b2b-inquiries`) + connected frontend `useDeliveryAreas.js` & `Footer.jsx`.
-- [ ] **Phase 3:** Auth endpoints (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/rider/register`, `POST /api/auth/rider/login`) + connect frontend `AuthForm` & `axios.js`.
+- [x] **Phase 3:** Auth endpoints (`src/routes/auth.routes.js`) + connected frontend `AuthContext.jsx`, `axios.js`, `AuthForm.jsx`, `Navbar.jsx`.
 - [ ] **Phase 4:** Orders & tracking (`POST /api/orders`, `GET /api/orders/track?phone=...`) + connect `CheckoutModal` & `Navbar` track drawer.
 - [ ] **Phase 5:** End-to-end testing & Vercel deployment.
