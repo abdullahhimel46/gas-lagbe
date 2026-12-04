@@ -15,6 +15,7 @@
 
 ## 2. Current File Structure
 - `package.json` — Scripts: `start`, `dev` (`node --watch`), `db:push`, `db:seed`.
+- `vercel.json` — Vercel serverless routing (`@vercel/node` -> `src/index.js`).
 - `drizzle.config.js` — PostgreSQL dialect, schema `./src/db/schema.js`, output `./drizzle`.
 - `src/db/index.js` — Neon serverless `Pool` + `ws` WebSocket constructor, exports `db`.
 - `src/db/schema.js` — 10 enums, 10 tables, Drizzle `relations`, `CHECK` constraints, unique & query indexes (pushed to Neon).
