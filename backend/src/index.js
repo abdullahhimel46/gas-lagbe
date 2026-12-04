@@ -7,6 +7,7 @@ import cylindersRouter from './routes/cylinders.routes.js';
 import areasRouter from './routes/areas.routes.js';
 import inquiriesRouter from './routes/inquiries.routes.js';
 import authRouter from './routes/auth.routes.js';
+import ordersRouter from './routes/orders.routes.js';
 
 const app = express();
 app.use(cors());
@@ -38,6 +39,7 @@ app.use('/api/cylinders', cylindersRouter);
 app.use('/api/areas', areasRouter);
 app.use('/api/b2b-inquiries', inquiriesRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/orders', ordersRouter);
 
 // সার্ভার চালু করা
 if (process.env.NODE_ENV !== 'production') {
