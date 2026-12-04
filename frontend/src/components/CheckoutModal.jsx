@@ -1,12 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Minus, Plus, Truck, X } from 'lucide-react';
 import api from '../api/axios';
+import { addOrder, toBnDigits } from '../utils/demoStore';
 
-const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-const toBnDigits = (val) =>
-    String(val).replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
-
-export default function CheckoutModal({ cylinder, orderType, onClose }) {
+export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCreated }) {
     const [formData, setFormData] = useState({
         customerName: '',
         phone: '',
@@ -14,15 +11,7 @@ export default function CheckoutModal({ cylinder, orderType, onClose }) {
         quantity: 1,
     });
     const [submitting, setSubmitting] = useState(false);
-    const [orderSuccess, setOrderSuccess] = useState(false);
-
-    useEffect(() => {
-        if (!orderSuccess) return;
-        const timer = setTimeout(() => {
-            onClose();
-        }, 3000);
-        return () => clearTimeout(timer);
-    }, [orderSuccess, onClose]);
+    const [createdOrder, setCreatedOrder] = useState(null);
 
     if (!cylinder) return null;
 
@@ -62,11 +51,12 @@ export default function CheckoutModal({ cylinder, orderType, onClose }) {
         try {
             await api.post('/orders', payload);
         } catch (err) {
-            // ব্যাকএন্ড অফলাইন থাকলে ডেমো অর্ডার কনফার্মেশন দেখানো হচ্ছে
             console.log('অফলাইন ডেমো মোডে অর্ডার সংরক্ষিত:', err.message);
         } finally {
+            const saved = addOrder(payload);
+            setCreatedOrder(saved);
+            onOrderCreated?.(saved);
             setSubmitting(false);
-            setOrderSuccess(true);
         }
     };
 
@@ -104,48 +94,51 @@ export default function CheckoutModal({ cylinder, orderType, onClose }) {
                     </button>
                 </div>
 
-                {orderSuccess ? (
+                {createdOrder ? (
                     <div className="py-5 text-center space-y-3.5 animate-slide-up">
                         <div className="relative w-16 h-16 mx-auto">
                             <img
                                 src="/logo.jpg"
                                 alt="গ্যাস লাগবে"
-                                className="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-200"
+                                className="w-16 h-16 rounded-2xl object-cover shadow-md border border-slate-200 dark:border-slate-700"
                             />
-                            <CheckCircle2 className="w-6 h-6 text-emerald-500 bg-white rounded-full absolute -bottom-1 -right-1 shadow-xs" />
+                            <CheckCircle2 className="w-6 h-6 text-emerald-500 bg-white dark:bg-slate-900 rounded-full absolute -bottom-1 -right-1 shadow-xs" />
                         </div>
                         <div className="space-y-1">
-                            <h4 className="font-bold text-xl text-slate-900">
+                            <span className="badge-brand">
+                                অর্ডার কোড: {createdOrder.orderCode}
+                            </span>
+                            <h4 className="font-bold text-xl text-slate-900 dark:text-white">
                                 অর্ডার কনফার্ম হয়েছে!
                             </h4>
-                            <p className="text-sm text-slate-500">
-                                আমাদের ডেলিভারি রাইডার ৩০-৪৫ মিনিটের মধ্যে আপনার ঠিকানায় পৌঁছে যাবেন।
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                অর্ডার ট্র্যাক করতে কোডটি ({createdOrder.orderCode}) বা আপনার মোবাইল নম্বর ব্যবহার করুন।
                             </p>
                         </div>
 
-                        <div className="ui-card bg-slate-50 text-left text-xs text-slate-600 space-y-1.5">
+                        <div className="ui-card bg-slate-50 dark:bg-slate-800/70 text-left text-xs text-slate-600 dark:text-slate-300 space-y-1.5">
                             <div className="flex justify-between gap-2">
                                 <span>সিলিন্ডার:</span>
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-semibold text-slate-900 dark:text-white">
                                     {cylinder.brand} ({toBnDigits(cylinder.weightKg)} কেজি) ×{' '}
                                     {toBnDigits(formData.quantity)}টি
                                 </span>
                             </div>
                             <div className="flex justify-between gap-2">
                                 <span>পেমেন্ট পদ্ধতি:</span>
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-semibold text-slate-900 dark:text-white">
                                     ক্যাশ অন ডেলিভারি (bKash / Nagad / নগদ)
                                 </span>
                             </div>
-                            <div className="flex justify-between gap-2 pt-1 border-t border-slate-200/70">
-                                <span className="font-semibold text-slate-700">সর্বমোট বিল:</span>
-                                <span className="font-bold text-sm text-brand">
+                            <div className="flex justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700">
+                                <span className="font-semibold text-slate-700 dark:text-slate-200">সর্বমোট বিল:</span>
+                                <span className="font-bold text-sm text-brand dark:text-orange-400">
                                     ৳{toBnDigits(totalPrice.toLocaleString('en-US'))}
                                 </span>
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-700 font-medium">
+                        <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 font-medium">
                             <Truck className="w-4 h-4" />
                             <span>ফ্রি সেফটি ও লিকেজ চেকআপ অন্তর্ভুক্ত</span>
                         </div>

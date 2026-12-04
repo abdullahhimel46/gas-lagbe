@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import api from '../api/axios';
 import { useUI } from '../context/UIContext';
+import { getCylinders } from '../utils/demoStore';
 import Navbar from '../components/Navbar';
 import CylinderCard from '../components/CylinderCard';
 import CheckoutModal from '../components/CheckoutModal';
@@ -72,8 +73,8 @@ const TRUST_BADGES = [
 
 export default function HomePage() {
     const ui = useUI();
-    const [cylinders, setCylinders] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [cylinders, setCylinders] = useState(() => getCylinders());
+    const [loading, setLoading] = useState(false);
     const [localOrderType, setLocalOrderType] = useState('refill');
     const [selectedCylinder, setSelectedCylinder] = useState(null);
 
@@ -94,18 +95,11 @@ export default function HomePage() {
                         ? res.data
                         : [];
 
-                if (isMounted) {
-                    setCylinders(items.length > 0 ? items : FALLBACK_CYLINDERS);
+                if (isMounted && items.length > 0) {
+                    setCylinders(items);
                 }
-            } catch (err) {
-                console.log('ব্যাকএন্ড অফলাইন, ফলব্যাক ডেটা ব্যবহৃত হচ্ছে:', err.message);
-                if (isMounted) {
-                    setCylinders(FALLBACK_CYLINDERS);
-                }
-            } finally {
-                if (isMounted) {
-                    setLoading(false);
-                }
+            } catch {
+                // demoStore local data already loaded
             }
         };
 
@@ -265,6 +259,7 @@ export default function HomePage() {
                     cylinder={selectedCylinder}
                     orderType={orderType}
                     onClose={() => setSelectedCylinder(null)}
+                    onOrderCreated={() => setCylinders(getCylinders())}
                 />
             )}
         </div>

@@ -19,6 +19,7 @@ import useClickOutside from '../hooks/useClickOutside';
 import useTheme from '../hooks/useTheme';
 import { useUI } from '../context/UIContext';
 import api from '../api/axios';
+import { findOrder, ORDER_STATUS_META } from '../utils/demoStore';
 
 export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) {
   const ui = useUI();
@@ -74,16 +75,25 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
     e?.preventDefault();
     const cleaned = trackPhone.trim();
     if (!cleaned) return;
+
+    const localMatch = findOrder(cleaned);
+    if (localMatch) {
+      const statusText = ORDER_STATUS_META[localMatch.status]?.label || localMatch.status;
+      const riderText = localMatch.assignedRider ? ` • রাইডার: ${localMatch.assignedRider}` : '';
+      setTrackResult(`${localMatch.orderCode} (${localMatch.brand} ${localMatch.weightKg} কেজি) — ${statusText}${riderText}`);
+      return;
+    }
+
     try {
       const res = await api.get('/orders/track', { params: { phone: cleaned } });
       const data = res.data?.data || res.data;
       setTrackResult(
         data?.status
           ? `${cleaned}: ${data.status}`
-          : `${cleaned} — রাইডার রওনা হয়েছেন (২০-৩০ মিনিটের মধ্যে ডেলিভারি)`
+          : `${cleaned} নম্বরে কোনো অর্ডার পাওয়া যায়নি।`
       );
     } catch {
-      setTrackResult(`${cleaned} — রাইডার রওনা হয়েছেন (২০-৩০ মিনিটের মধ্যে ডেলিভারি)`);
+      setTrackResult(`"${cleaned}" কোড বা নম্বরে কোনো অর্ডার পাওয়া যায়নি। (যেমন: GL-1001 বা 01711223344)`);
     }
   };
 
