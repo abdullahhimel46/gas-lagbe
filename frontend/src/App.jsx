@@ -5,6 +5,10 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import RiderLoginPage from './pages/RiderLoginPage';
 import RiderRegisterPage from './pages/RiderRegisterPage';
+import TrackOrderPage from './pages/TrackOrderPage';
+import RiderDashboard from './pages/RiderDashboard';
+import AdminDashboard from './pages/AdminDashboard';
+import NotFoundPage from './pages/NotFoundPage';
 
 const ROUTES = {
     '/': HomePage,
@@ -12,6 +16,9 @@ const ROUTES = {
     '/register': RegisterPage,
     '/rider/login': RiderLoginPage,
     '/rider/register': RiderRegisterPage,
+    '/track': TrackOrderPage,
+    '/rider': RiderDashboard,
+    '/admin': AdminDashboard,
 };
 
 function scrollToId(id) {
@@ -130,7 +137,7 @@ export default function App() {
         };
     }, [navigate]);
 
-    const PageComponent = ROUTES[pathname] || HomePage;
+    const PageComponent = ROUTES[pathname] || NotFoundPage;
 
     return (
         <UIContext.Provider
