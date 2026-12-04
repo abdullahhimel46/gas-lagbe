@@ -13,6 +13,7 @@ import {
     X,
 } from 'lucide-react';
 import { useUI } from '../context/UIContext';
+import api from '../api/axios';
 
 const SAFETY_STEPS = [
     'সাথে সাথে সিলিন্ডারের রেগুলেটর নব (Switch) বন্ধ করুন।',
@@ -26,6 +27,8 @@ export default function Footer({ onOpenTrack }) {
     const [safetyOpen, setSafetyOpen] = useState(false);
     const [b2bPhone, setB2bPhone] = useState('');
     const [b2bSubmitted, setB2bSubmitted] = useState(false);
+    const [b2bSubmitting, setB2bSubmitting] = useState(false);
+    const [b2bError, setB2bError] = useState('');
     const [activeMobileTab, setActiveMobileTab] = useState('home');
     const [localSafetyModalOpen, setLocalSafetyModalOpen] = useState(false);
 
@@ -35,14 +38,27 @@ export default function Footer({ onOpenTrack }) {
     const currentHour = new Date().getHours();
     const isOpen = currentHour >= 8 && currentHour < 23;
 
-    const handleB2bSubmit = (e) => {
+    const handleB2bSubmit = async (e) => {
         e.preventDefault();
-        if (!b2bPhone.trim()) return;
-        setB2bSubmitted(true);
-        setTimeout(() => {
-            setB2bSubmitted(false);
+        const phone = b2bPhone.trim();
+        if (!phone || b2bSubmitting) return;
+
+        setB2bSubmitting(true);
+        setB2bError('');
+        try {
+            await api.post('/b2b-inquiries', { phone });
+            setB2bSubmitted(true);
             setB2bPhone('');
-        }, 3000);
+            setTimeout(() => {
+                setB2bSubmitted(false);
+            }, 3000);
+        } catch (err) {
+            setB2bError(
+                err?.response?.data?.message || 'পাঠানো যায়নি, অনুগ্রহ করে আবার চেষ্টা করুন।'
+            );
+        } finally {
+            setB2bSubmitting(false);
+        }
     };
 
     return (
@@ -256,11 +272,15 @@ export default function Footer({ onOpenTrack }) {
                                     />
                                     <button
                                         type="submit"
-                                        className="bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition cursor-pointer"
+                                        disabled={b2bSubmitting}
+                                        className="bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition cursor-pointer"
                                     >
-                                        পাঠান
+                                        {b2bSubmitting ? 'পাঠানো হচ্ছে...' : 'পাঠান'}
                                     </button>
                                 </form>
+                            )}
+                            {b2bError && (
+                                <p className="text-xs text-rose-400 pt-1">{b2bError}</p>
                             )}
                         </div>
                     </div>

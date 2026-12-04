@@ -20,7 +20,7 @@ let inflightRequest = null;
 function normalizeAreas(raw) {
     if (!Array.isArray(raw) || raw.length === 0) return null;
     const names = raw
-        .map((item) => (typeof item === 'string' ? item : item?.name))
+        .map((item) => (typeof item === 'string' ? item : item?.bnName || item?.name))
         .filter(Boolean);
     return names.length > 0 ? names : null;
 }

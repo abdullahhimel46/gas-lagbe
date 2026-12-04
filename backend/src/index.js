@@ -4,6 +4,8 @@ import 'dotenv/config';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './swagger.js';
 import cylindersRouter from './routes/cylinders.routes.js';
+import areasRouter from './routes/areas.routes.js';
+import inquiriesRouter from './routes/inquiries.routes.js';
 
 const app = express();
 app.use(cors());
@@ -32,6 +34,8 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/cylinders', cylindersRouter);
+app.use('/api/areas', areasRouter);
+app.use('/api/b2b-inquiries', inquiriesRouter);
 
 // সার্ভার চালু করা
 if (process.env.NODE_ENV !== 'production') {

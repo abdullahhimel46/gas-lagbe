@@ -21,8 +21,10 @@
 - `src/db/seed.js` — Idempotent seed for 10 Chapainawabganj `areas`, 3 `cylinders`, 3 `accessories`, and optional `admin` user (via env).
 - `src/middleware/auth.js` — `requireAuth` (JWT Bearer) and `requireRole(...roles)` RBAC middleware.
 - `src/routes/cylinders.routes.js` — `GET /api/cylinders` (public) & `POST /api/cylinders` (admin-only).
+- `src/routes/areas.routes.js` — `GET /api/areas` (active delivery areas ordered by id).
+- `src/routes/inquiries.routes.js` — `POST /api/b2b-inquiries` (B2B bulk inquiry / callback submission).
 - `src/swagger.js` — OpenAPI 3.0.0 spec scanning `./src/index.js` and `./src/routes/*.js`.
-- `src/index.js` — Express app (`cors`, `express.json`), `/api-docs` (non-prod), `/api/health`, mounts `/api/cylinders`, exports `app`.
+- `src/index.js` — Express app (`cors`, `express.json`), `/api-docs` (non-prod), `/api/health`, mounts `/api/cylinders`, `/api/areas`, `/api/b2b-inquiries`, exports `app`.
 
 ---
 
@@ -38,11 +40,14 @@
 - `GET /api/cylinders` — Fetch all cylinders.
 - `POST /api/cylinders` — Add new cylinder (protected: `admin`).
 
+- `GET /api/areas` — Fetch active delivery areas (`id`, `name`, `bnName`, `deliveryCharge`).
+- `POST /api/b2b-inquiries` — Submit B2B inquiry (`phone` required, optional `businessName`, `contactName`, `areaId`, `estimatedQty`, `message`).
+
 ---
 
 ## 5. Pending / Next Steps (Master Plan)
-- [x] **Phase 1:** `package.json` scripts, `bcryptjs` + `jsonwebtoken`, `auth.js` middleware, `seed.js`, `routes/cylinders.routes.js`. *(Run `npm run db:seed` locally after setting `JWT_SECRET` & optional `SEED_ADMIN_*` in `.env`)*
-- [ ] **Phase 2:** Public catalog & areas (`GET /api/areas`, `POST /api/b2b-inquiries`) + connect frontend `HomePage`, `Navbar`, `Footer`.
+- [x] **Phase 1:** `package.json` scripts, `bcryptjs` + `jsonwebtoken`, `auth.js` middleware, `seed.js`, `routes/cylinders.routes.js`.
+- [x] **Phase 2:** Public catalog & areas (`GET /api/areas`, `POST /api/b2b-inquiries`) + connected frontend `useDeliveryAreas.js` & `Footer.jsx`.
 - [ ] **Phase 3:** Auth endpoints (`POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/rider/register`, `POST /api/auth/rider/login`) + connect frontend `AuthForm` & `axios.js`.
 - [ ] **Phase 4:** Orders & tracking (`POST /api/orders`, `GET /api/orders/track?phone=...`) + connect `CheckoutModal` & `Navbar` track drawer.
 - [ ] **Phase 5:** End-to-end testing & Vercel deployment.
