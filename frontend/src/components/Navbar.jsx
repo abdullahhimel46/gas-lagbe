@@ -25,6 +25,9 @@ import { findOrder, ORDER_STATUS_META } from '../utils/demoStore';
 export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) {
   const ui = useUI();
   const auth = useAuth();
+  const userRole = auth?.user?.role;
+  const isStaff = userRole === 'admin' || userRole === 'rider';
+  const homeHref = userRole === 'admin' ? '/admin' : userRole === 'rider' ? '/rider' : '/';
   const deliveryAreas = useDeliveryAreas();
   const { isDark, toggleTheme } = useTheme();
   const [scrolled, setScrolled] = useState(false);
@@ -89,11 +92,14 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
     try {
       const res = await api.get('/orders/track', { params: { phone: cleaned } });
       const data = res.data?.data || res.data;
-      setTrackResult(
-        data?.status
-          ? `${cleaned}: ${data.status}`
-          : `${cleaned} নম্বরে কোনো অর্ডার পাওয়া যায়নি।`
-      );
+      if (data?.status) {
+        const statusText = ORDER_STATUS_META[data.status]?.label || data.status;
+        const firstItem = data.items?.[0];
+        const itemText = firstItem?.brand ? ` (${firstItem.brand} ${firstItem.weightKg} কেজি)` : '';
+        setTrackResult(`${data.trackingCode || cleaned}${itemText} — ${statusText} • ৳${data.totalAmount ?? ''}`);
+      } else {
+        setTrackResult(`${cleaned} নম্বরে কোনো অর্ডার পাওয়া যায়নি।`);
+      }
     } catch {
       setTrackResult(`"${cleaned}" কোড বা নম্বরে কোনো অর্ডার পাওয়া যায়নি। (যেমন: GL-1001 বা 01711223344)`);
     }
@@ -113,11 +119,12 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
 
   return (
     <header className="sticky top-0 z-40 w-full">
-      {/* স্তর ১: টপ স্মার্ট অ্যাকশন বার (সরকারি রেট বাদ দিয়ে WhatsApp ও সাইজ গাইড যুক্ত) */}
-      <div
-        className={`bg-slate-900 text-slate-200 text-xs transition-all duration-300 overflow-hidden ${scrolled ? 'max-h-0 py-0 opacity-0' : 'max-h-11 py-1.5 opacity-100'
-          }`}
-      >
+      {/* স্তর ১: টপ স্মার্ট অ্যাকশন বার (শুধু কাস্টমার/গেস্টদের জন্য) */}
+      {!isStaff && (
+        <div
+          className={`bg-slate-900 text-slate-200 text-xs transition-all duration-300 overflow-hidden ${scrolled ? 'max-h-0 py-0 opacity-0' : 'max-h-11 py-1.5 opacity-100'
+            }`}
+        >
         <div className="max-w-6xl mx-auto px-4 flex items-center justify-between gap-2">
           {/* বাম পাশ: হোয়াটসঅ্যাপ ওয়ান-ট্যাপ অর্ডার */}
           <a
@@ -146,7 +153,8 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
             <span className="sm:hidden">সাইজ গাইড</span>
           </button>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* স্তর ২: মেইন স্টিকি ন্যাভবার */}
       <div
@@ -158,7 +166,7 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
         <div className="max-w-6xl mx-auto px-3 sm:px-4 flex items-center justify-between gap-2">
           {/* বাম পাশ: ব্র্যান্ড লোগো + এরিয়া সিলেক্টর */}
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-            <a href="/" className="flex items-center gap-2 group shrink-0">
+            <a href={homeHref} className="flex items-center gap-2 group shrink-0">
               <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden border border-slate-200 shadow-sm group-hover:scale-105 transition-transform shrink-0">
                 <img
                   src="/logo_50.jpg"
@@ -211,81 +219,87 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
             </div>
           </div>
 
-            {/* মাঝখান: নেভিগেশন লিংক (ডেস্কটপ) */}
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
-            <a
-              href="/#cylinders"
-              onClick={(e) => {
-                if (!ui) return;
-                e.preventDefault();
-                ui.goToCatalog('refill');
-              }}
-              className="hover:text-orange-600 transition"
-            >
-              সিলিন্ডার ও দাম
-            </a>
-            <a
-              href="/#cylinders"
-              onClick={(e) => {
-                if (!ui) return;
-                e.preventDefault();
-                ui.goToCatalog('new_package');
-              }}
-              className="hover:text-orange-600 transition"
-            >
-              নতুন সংযোগ প্যাকেজ
-            </a>
-            <button
-              type="button"
-              onClick={() => ui?.setSafetyModalOpen(true)}
-              className="hover:text-orange-600 transition flex items-center gap-1 cursor-pointer"
-            >
-              <ShieldAlert className="w-4 h-4 text-amber-500" /> নিরাপত্তা গাইড
-            </button>
-          </nav>
+          {/* মাঝখান: নেভিগেশন লিংক (ডেস্কটপ — শুধু কাস্টমার/গেস্টদের জন্য) */}
+          {!isStaff && (
+            <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
+              <a
+                href="/#cylinders"
+                onClick={(e) => {
+                  if (!ui) return;
+                  e.preventDefault();
+                  ui.goToCatalog('refill');
+                }}
+                className="hover:text-orange-600 transition"
+              >
+                সিলিন্ডার ও দাম
+              </a>
+              <a
+                href="/#cylinders"
+                onClick={(e) => {
+                  if (!ui) return;
+                  e.preventDefault();
+                  ui.goToCatalog('new_package');
+                }}
+                className="hover:text-orange-600 transition"
+              >
+                নতুন সংযোগ প্যাকেজ
+              </a>
+              <button
+                type="button"
+                onClick={() => ui?.setSafetyModalOpen(true)}
+                className="hover:text-orange-600 transition flex items-center gap-1 cursor-pointer"
+              >
+                <ShieldAlert className="w-4 h-4 text-amber-500" /> নিরাপত্তা গাইড
+              </button>
+            </nav>
+          )}
 
           {/* ডান পাশ: অ্যাকশন বাটন গ্রুপ */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* অর্ডার ট্র্যাক বাটন */}
-            <button
-              type="button"
-              onClick={handleToggleTrack}
-              className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                trackOpen
-                  ? 'bg-slate-900 text-white border-slate-900 dark:bg-orange-600 dark:border-orange-600'
-                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
-              }`}
-            >
-              <PackageSearch className={`w-4 h-4 ${trackOpen ? 'text-white' : 'text-orange-600'}`} />
-              <span>অর্ডার ট্র্যাক</span>
-            </button>
+            {!isStaff && (
+              <>
+                {/* অর্ডার ট্র্যাক বাটন */}
+                <button
+                  type="button"
+                  onClick={handleToggleTrack}
+                  className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                    trackOpen
+                      ? 'bg-slate-900 text-white border-slate-900 dark:bg-orange-600 dark:border-orange-600'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
+                  <PackageSearch className={`w-4 h-4 ${trackOpen ? 'text-white' : 'text-orange-600'}`} />
+                  <span>অর্ডার ট্র্যাক</span>
+                </button>
 
-            {/* ১-ক্লিক জরুরি রিফিল বাটন (গ্যাপ সল্যুশন) */}
-            <a
-              href="/#cylinders"
-              onClick={(e) => {
-                if (ui) {
-                  e.preventDefault();
-                  ui.goToCatalog('refill');
-                } else if (onQuickRefill) {
-                  onQuickRefill();
-                }
-              }}
-              className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-orange-600/25 transition whitespace-nowrap"
-            >
-              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-200 shrink-0" />
-              <span>রিফিল</span>
-            </a>
+                {/* ১-ক্লিক জরুরি রিফিল বাটন */}
+                <a
+                  href="/#cylinders"
+                  onClick={(e) => {
+                    if (ui) {
+                      e.preventDefault();
+                      ui.goToCatalog('refill');
+                    } else if (onQuickRefill) {
+                      onQuickRefill();
+                    }
+                  }}
+                  className="flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl bg-orange-600 hover:bg-orange-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm shadow-orange-600/25 transition whitespace-nowrap"
+                >
+                  <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-200 shrink-0" />
+                  <span>রিফিল</span>
+                </a>
 
-            {/* হটলাইন কল বাটন */}
-            <a
-              href="tel:+8801518600216"
-              title="সরাসরি কল করে অর্ডার করুন"
-              className="hidden sm:flex p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/70 items-center gap-1.5 text-xs sm:text-sm font-bold transition"
-            >
-              <PhoneCall className="w-4 h-4" />
-              <span className="hidden md:inline">হটলাইন</span>
-            </a>
+                {/* হটলাইন কল বাটন */}
+                <a
+                  href="tel:+8801518600216"
+                  title="সরাসরি কল করে অর্ডার করুন"
+                  className="hidden sm:flex p-2 sm:px-3 sm:py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/70 items-center gap-1.5 text-xs sm:text-sm font-bold transition"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  <span className="hidden md:inline">হটলাইন</span>
+                </a>
+              </>
+            )}
 
             {/* লাইট / ডার্ক থিম টগল বাটন */}
             <button
@@ -327,7 +341,7 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
                         </p>
                         <p className="text-[11px] text-slate-500">{auth.user?.phone}</p>
                       </div>
-                      {auth.user?.role === 'rider' && (
+                      {auth.user?.role === 'rider' && ui?.pathname !== '/rider' && (
                         <a
                           href="/rider"
                           onClick={() => setAccountOpen(false)}
@@ -336,7 +350,7 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
                           রাইডার ড্যাশবোর্ড
                         </a>
                       )}
-                      {auth.user?.role === 'admin' && (
+                      {auth.user?.role === 'admin' && ui?.pathname !== '/admin' && (
                         <a
                           href="/admin"
                           onClick={() => setAccountOpen(false)}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { UIContext } from './context/UIContext';
+import { useAuth } from './context/AuthContext';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -8,6 +9,7 @@ import RiderRegisterPage from './pages/RiderRegisterPage';
 import TrackOrderPage from './pages/TrackOrderPage';
 import RiderDashboard from './pages/RiderDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import ProductDetailsPage from './pages/ProductDetailsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 const ROUTES = {
@@ -34,17 +36,19 @@ function scrollToId(id) {
 }
 
 export default function App() {
+    const auth = useAuth();
     const [pathname, setPathname] = useState(() => window.location.pathname || '/');
     const [orderType, setOrderType] = useState('refill');
     const [trackerOpen, setTrackerOpen] = useState(() => window.location.hash === '#track');
     const [safetyModalOpen, setSafetyModalOpen] = useState(false);
 
     const navigate = useCallback((to) => {
-        const [rawPath, hash] = to.split('#');
+        const [rawPathAndSearch, hash] = to.split('#');
+        const [rawPath] = rawPathAndSearch.split('?');
         const targetPath = rawPath || '/';
-        const fullUrl = hash ? `${targetPath}#${hash}` : targetPath;
+        const fullUrl = hash ? `${rawPathAndSearch || '/'}#${hash}` : rawPathAndSearch || '/';
 
-        if (`${window.location.pathname}${window.location.hash}` !== fullUrl) {
+        if (`${window.location.pathname}${window.location.search}${window.location.hash}` !== fullUrl) {
             window.history.pushState({}, '', fullUrl);
         }
 
@@ -121,9 +125,10 @@ export default function App() {
             const href = anchor.getAttribute('href');
             if (!href) return;
 
-            const [rawPath] = href.split('#');
+            const [rawPathAndSearch] = href.split('#');
+            const [rawPath] = rawPathAndSearch.split('?');
             const cleanPath = rawPath || '/';
-            if (href.startsWith('/') && ROUTES[cleanPath]) {
+            if (href.startsWith('/') && (ROUTES[cleanPath] || /^\/cylinders\/\d+$/.test(cleanPath))) {
                 e.preventDefault();
                 navigate(href);
             }
@@ -137,7 +142,42 @@ export default function App() {
         };
     }, [navigate]);
 
-    const PageComponent = ROUTES[pathname] || NotFoundPage;
+    const cylinderMatch = pathname.match(/^\/cylinders\/(\d+)$/);
+    const userRole = auth?.user?.role;
+    const isAdminRoute = pathname === '/admin';
+    const isRiderRoute = pathname === '/rider';
+    const isStorefront = pathname === '/' || /^\/cylinders\/\d+$/.test(pathname);
+
+    const isUnauthorizedAdmin = isAdminRoute && userRole !== 'admin';
+    const isUnauthorizedRider = isRiderRoute && userRole !== 'rider';
+
+    useEffect(() => {
+        if (isUnauthorizedAdmin) {
+            navigate(userRole === 'rider' ? '/rider' : auth?.isAuthenticated ? '/' : '/login');
+            return;
+        }
+        if (isUnauthorizedRider) {
+            navigate(userRole === 'admin' ? '/admin' : auth?.isAuthenticated ? '/' : '/rider/login');
+            return;
+        }
+        if (auth?.isAuthenticated && userRole && userRole !== 'customer' && isStorefront) {
+            if (userRole === 'admin') navigate('/admin');
+            else if (userRole === 'rider') navigate('/rider');
+        }
+    }, [
+        auth?.isAuthenticated,
+        userRole,
+        isStorefront,
+        isUnauthorizedAdmin,
+        isUnauthorizedRider,
+        navigate,
+    ]);
+
+    if (isUnauthorizedAdmin || isUnauthorizedRider) {
+        return null;
+    }
+
+    const PageComponent = ROUTES[pathname] || (cylinderMatch ? ProductDetailsPage : NotFoundPage);
 
     return (
         <UIContext.Provider
@@ -155,7 +195,11 @@ export default function App() {
                 goToCatalog,
             }}
         >
-            <PageComponent key={pathname} onNavigate={navigate} />
+            <PageComponent
+                key={pathname}
+                onNavigate={navigate}
+                {...(cylinderMatch ? { cylinderId: cylinderMatch[1] } : {})}
+            />
         </UIContext.Provider>
     );
 }
