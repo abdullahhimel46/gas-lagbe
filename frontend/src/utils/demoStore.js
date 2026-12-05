@@ -1,3 +1,11 @@
+/**
+ * demoStore.js — Frontend localStorage-based offline/demo data store.
+ * - Seeds default cylinders, orders, and riders when no backend data is available.
+ * - Manages cylinder stock/pricing, COD order placement, tracking, and rider assignment.
+ * - Stores per-customer saved delivery area, address, and valve size (22mm/20mm) preferences.
+ * - Provides Bengali digit formatting (toBnDigits) and order status metadata (ORDER_STATUS_META).
+ */
+
 const ORDERS_KEY = 'gas_lagbe_demo_orders_v1';
 const CYLINDERS_KEY = 'gas_lagbe_demo_cylinders_v1';
 const CUSTOMER_PROFILES_KEY = 'gas_lagbe_demo_customer_profiles_v1';
