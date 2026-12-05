@@ -58,4 +58,4 @@
 - [x] **Phase 2:** Public catalog & areas (`GET /api/areas`, `POST /api/b2b-inquiries`) + connected frontend `useDeliveryAreas.js` & `Footer.jsx`.
 - [x] **Phase 3:** Auth endpoints (`src/routes/auth.routes.js`) + connected frontend `AuthContext.jsx`, `axios.js`, `AuthForm.jsx`, `Navbar.jsx`.
 - [x] **Phase 4:** Orders & tracking (`POST /api/orders`, `GET /api/orders/track?phone=...`) + connect `CheckoutModal` & `Navbar` track drawer.
-- [ ] **Phase 5:** End-to-end testing & Vercel deployment.
+- [x] **Phase 5:** End-to-end testing & Vercel deployment.

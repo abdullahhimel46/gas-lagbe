@@ -54,9 +54,8 @@
 ---
 
 ## 4. Deployment & Next Steps
-- **Completed:** Deployed to Vercel with `Root Directory: frontend` (auto-deploys on `git push` to `master`).
+- **Completed:** Deployed to Vercel with `Root Directory: frontend` (auto-deploys on `git push` to `master`) and connected live backend API (`VITE_API_BASE_URL`).
 - **Pending:**
-  - Connect live backend API (`VITE_API_BASE_URL` in Vercel Environment Variables)
   - Build Rider / Staff Dashboard (`/staff` or `/rider/dashboard`)
 
 ---
