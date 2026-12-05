@@ -1,9 +1,88 @@
 import { Router } from 'express';
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { areas, b2bInquiries } from '../db/schema.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
+
+const VALID_INQUIRY_STATUSES = ['new', 'contacted', 'converted', 'closed'];
+
+/**
+ * @swagger
+ * /api/b2b-inquiries:
+ *   get:
+ *     summary: List B2B bulk gas inquiries (Admin)
+ *     tags: [Inquiries]
+ */
+router.get('/', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const rows = await db
+      .select({
+        id: b2bInquiries.id,
+        businessName: b2bInquiries.businessName,
+        contactName: b2bInquiries.contactName,
+        phone: b2bInquiries.phone,
+        areaId: b2bInquiries.areaId,
+        areaName: areas.bnName,
+        estimatedQty: b2bInquiries.estimatedQty,
+        message: b2bInquiries.message,
+        status: b2bInquiries.status,
+        createdAt: b2bInquiries.createdAt,
+      })
+      .from(b2bInquiries)
+      .leftJoin(areas, eq(b2bInquiries.areaId, areas.id))
+      .orderBy(desc(b2bInquiries.createdAt))
+      .limit(100);
+
+    return res.json({ success: true, data: rows });
+  } catch (err) {
+    console.error('GET /api/b2b-inquiries error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'B2B ইনকোয়ারি লোড করতে সমস্যা হয়েছে।',
+    });
+  }
+});
+
+/**
+ * @swagger
+ * /api/b2b-inquiries/{id}:
+ *   patch:
+ *     summary: Update B2B inquiry status (Admin)
+ *     tags: [Inquiries]
+ */
+router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const inquiryId = Number(req.params.id);
+    if (!Number.isInteger(inquiryId) || inquiryId <= 0) {
+      return res.status(400).json({ success: false, message: 'সঠিক ইনকোয়ারি আইডি দিন।' });
+    }
+
+    const { status } = req.body || {};
+    if (!status || !VALID_INQUIRY_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, message: 'সঠিক স্ট্যাটাস দিন।' });
+    }
+
+    const [updated] = await db
+      .update(b2bInquiries)
+      .set({ status })
+      .where(eq(b2bInquiries.id, inquiryId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'ইনকোয়ারি খুঁজে পাওয়া যায়নি।' });
+    }
+
+    return res.json({ success: true, data: updated });
+  } catch (err) {
+    console.error('PATCH /api/b2b-inquiries/:id error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'ইনকোয়ারি স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে।',
+    });
+  }
+});
 
 /**
  * @swagger
