@@ -10,7 +10,7 @@ const ORDERS_KEY = 'gas_lagbe_demo_orders_v1';
 const CYLINDERS_KEY = 'gas_lagbe_demo_cylinders_v1';
 const CUSTOMER_PROFILES_KEY = 'gas_lagbe_demo_customer_profiles_v1';
 
-export const RIDERS = ['রহিম উদ্দিন', 'করিম শেখ', 'সোহেল রানা'];
+export const RIDERS = ['রহিম উদ্দিন'];
 
 export const ORDER_STATUS_META = {
     pending: {
@@ -49,42 +49,6 @@ const SEED_CYLINDERS = [
         filledStock: 25,
         emptyStock: 12,
     },
-    {
-        id: 2,
-        brand: 'ওমেরা',
-        weightKg: 12,
-        refillPrice: 1450,
-        newPackagePrice: 2800,
-        filledStock: 18,
-        emptyStock: 9,
-    },
-    {
-        id: 3,
-        brand: 'যমুনা',
-        weightKg: 12,
-        refillPrice: 1440,
-        newPackagePrice: 2750,
-        filledStock: 10,
-        emptyStock: 6,
-    },
-    {
-        id: 4,
-        brand: 'ফ্রেশ',
-        weightKg: 35,
-        refillPrice: 4100,
-        newPackagePrice: 7500,
-        filledStock: 6,
-        emptyStock: 2,
-    },
-    {
-        id: 5,
-        brand: 'বসুন্ধরা',
-        weightKg: 45,
-        refillPrice: 5250,
-        newPackagePrice: 9400,
-        filledStock: 4,
-        emptyStock: 1,
-    },
 ];
 
 const SEED_ORDERS = [
@@ -103,38 +67,6 @@ const SEED_ORDERS = [
         status: 'on_the_way',
         assignedRider: 'রহিম উদ্দিন',
         createdAt: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
-    },
-    {
-        orderCode: 'GL-1002',
-        customerName: 'নুসরাত জাহান',
-        customerPhone: '01819556677',
-        area: 'নিউ মার্কেট',
-        address: 'ফ্ল্যাট ৩বি, নিউ মার্কেট সংলগ্ন, চাঁপাইনবাবগঞ্জ',
-        cylinderId: 2,
-        brand: 'ওমেরা',
-        weightKg: 12,
-        orderType: 'new_package',
-        quantity: 1,
-        totalPrice: 2800,
-        status: 'pending',
-        assignedRider: '',
-        createdAt: new Date(Date.now() - 12 * 60 * 1000).toISOString(),
-    },
-    {
-        orderCode: 'GL-1003',
-        customerName: 'হোটেল রাজমহল',
-        customerPhone: '01912889900',
-        area: 'কলেজ পাড়া',
-        address: 'কলেজ পাড়া মেইন রোড (শিবগঞ্জ ও গোমস্তাপুর রুটের মোড়)',
-        cylinderId: 4,
-        brand: 'ফ্রেশ',
-        weightKg: 35,
-        orderType: 'refill',
-        quantity: 2,
-        totalPrice: 8200,
-        status: 'delivered',
-        assignedRider: 'করিম শেখ',
-        createdAt: new Date(Date.now() - 110 * 60 * 1000).toISOString(),
     },
 ];
 
@@ -186,6 +118,10 @@ export function updateCylinderStockAndPrice(id, updates) {
                 updates.refillPrice !== undefined
                     ? Math.max(0, Number(updates.refillPrice) || 0)
                     : item.refillPrice,
+            newPackagePrice:
+                updates.newPackagePrice !== undefined
+                    ? Math.max(0, Number(updates.newPackagePrice) || 0)
+                    : item.newPackagePrice,
         };
     });
     writeStorage(CYLINDERS_KEY, updated);
@@ -328,4 +264,24 @@ export function getOrdersByPhone(phone) {
     return getOrders().filter(
         (order) => String(order.customerPhone || '').trim().toLowerCase() === cleaned
     );
+}
+
+export function resetDemoStore() {
+    writeStorage(ORDERS_KEY, structuredClone(SEED_ORDERS));
+    writeStorage(CYLINDERS_KEY, structuredClone(SEED_CYLINDERS));
+    return {
+        orders: getOrders(),
+        cylinders: getCylinders(),
+    };
+}
+
+export function settleRiderCash(riderName) {
+    const orders = getOrders();
+    const updated = orders.map((order) =>
+        order.assignedRider === riderName && order.status === 'delivered'
+            ? { ...order, cashSettled: true }
+            : order
+    );
+    writeStorage(ORDERS_KEY, updated);
+    return updated;
 }
