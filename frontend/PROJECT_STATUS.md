@@ -39,25 +39,27 @@
 - `src/pages/HomePage.jsx` — Hero promo banner, Refill vs New Package toggle, `GET /cylinders` catalog with skeleton loader & fallback data (`Bashundhara`, `Omera`, `Jamuna`), trust badges
 - `src/pages/ProductDetailsPage.jsx` — Daraz-style cylinder details (`/cylinders/:id`) with auth-gated checkout, variant toggle, and Similar Products
 - `src/pages/UserDashboard.jsx` — Customer dashboard (`/dashboard`) with 1-click reorder banner, active order tracker, order history, and saved address/valve preference (`22mm`/`20mm`)
+- `src/pages/AdminDashboard.jsx` — Tabbed godown admin panel (`/admin`) with Orders (search, filter, manual order, rider assign, status update), Inventory & Pricing, Riders & Cash Ledger, and B2B Leads (all tabs default to max 3 items + Show More)
+- `src/pages/RiderDashboard.jsx` — Rider delivery & cash collection dashboard (`/rider`) connected to `/orders` & `/orders/:id/status`
+- `src/pages/TrackOrderPage.jsx` — Standalone order tracker (`/track`) connected to `/orders/track`
 - `src/pages/LoginPage.jsx`, `RegisterPage.jsx`, `RiderLoginPage.jsx`, `RiderRegisterPage.jsx`
 - `src/App.jsx` — Zero-dependency SPA router with `popstate` + global internal `<a>` click interception
 
 ---
 
 ## 3. Backend API Endpoints Expected (with Offline Fallbacks)
-- `GET /cylinders` — Cylinder catalog
-- `POST /orders` — Place COD order
-- `GET /orders/track?phone=...` — Inline order tracking
+- `GET /cylinders`, `PATCH /cylinders/:id` — Cylinder catalog & admin stock/price updates
+- `GET /orders`, `POST /orders`, `PATCH /orders/:id/status`, `GET /orders/track?phone=...` — Order listing, placement, status/rider updates, and tracking
 - `GET /areas` — Dynamic delivery areas list
-- `POST /auth/login`, `POST /auth/register` — Customer authentication
-- `POST /auth/rider/login`, `POST /auth/rider/register` — Rider authentication & application
+- `POST /b2b-inquiries`, `GET /b2b-inquiries`, `PATCH /b2b-inquiries/:id` — B2B lead submission & admin management
+- `POST /auth/login`, `POST /auth/register`, `POST /auth/rider/login`, `POST /auth/rider/register`, `GET /auth/riders` — Auth & approved rider list
 
 ---
 
 ## 4. Deployment & Next Steps
-- **Completed:** Deployed to Vercel with `Root Directory: frontend` (auto-deploys on `git push` to `master`) and connected live backend API (`VITE_API_BASE_URL`).
-- **Pending:**
-  - Build Rider / Staff Dashboard (`/staff` or `/rider/dashboard`)
+- **Completed:** Deployed to Vercel with `Root Directory: frontend` (auto-deploys on `git push` to `master`) and connected live backend API (`VITE_API_BASE_URL`). Customer (`/dashboard`), Rider (`/rider`), Admin (`/admin`), and Track (`/track`) pages are connected to backend APIs with `demoStore.js` offline fallbacks.
+- **Pending / Note:**
+  - **রাইডার ক্যাশ সেটলমেন্ট (অপশনাল):** অ্যাডমিন ড্যাশবোর্ডের `"ক্যাশ বুঝে নিলাম (Settle Cash)"` বাটনটি আপাতত `demoStore.js`-এ কাজ করে (ব্যাকএন্ডের `rider_cash_ledger` টেবিলের জন্য আলাদা এন্ডপয়েন্ট এখনো যোগ করা হয়নি, তবে এটি কোনো এরর বা ক্র্যাশ করবে না)।
 
 ---
 

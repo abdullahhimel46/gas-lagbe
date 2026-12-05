@@ -1,6 +1,6 @@
 # গ্যাস লাগবে (Gas Lagbe) — Backend Project Status & Memory Bank
 
-> **Last Updated:** 2026-12-04
+> **Last Updated:** 2026-12-05
 > **Purpose:** Single source of truth for backend progress, architecture, and next steps so work can resume without reading prior chat history.
 
 ---
@@ -21,11 +21,11 @@
 - `src/db/schema.js` — 10 enums, 10 tables, Drizzle `relations`, `CHECK` constraints, unique & query indexes (pushed to Neon).
 - `src/db/seed.js` — Idempotent seed for 10 Chapainawabganj `areas`, 3 `cylinders`, 3 `accessories`, and optional `admin` user (via env).
 - `src/middleware/auth.js` — `requireAuth` (JWT Bearer) and `requireRole(...roles)` RBAC middleware.
-- `src/routes/cylinders.routes.js` — `GET /api/cylinders` (public) & `POST /api/cylinders` (admin-only).
+- `src/routes/cylinders.routes.js` — `GET /api/cylinders` (public), `POST /api/cylinders` & `PATCH /api/cylinders/:id` (admin-only).
 - `src/routes/areas.routes.js` — `GET /api/areas` (active delivery areas ordered by id).
-- `src/routes/inquiries.routes.js` — `POST /api/b2b-inquiries` (B2B bulk inquiry / callback submission).
+- `src/routes/inquiries.routes.js` — `POST /api/b2b-inquiries` (public), `GET /api/b2b-inquiries` & `PATCH /api/b2b-inquiries/:id` (admin).
 - `src/routes/auth.routes.js` — Customer/Admin/Rider auth (`register`, `login`, `rider/register`, `rider/login`, `me`).
-- `src/routes/orders.routes.js` — `POST /api/orders` (guest/authenticated COD order) & `GET /api/orders/track?phone=...`.
+- `src/routes/orders.routes.js` — `GET /api/orders` (admin), `PATCH /api/orders/:id/status` (admin/rider), `POST /api/orders` (customer COD order) & `GET /api/orders/track?phone=...`.
 - `src/swagger.js` — OpenAPI 3.0.0 spec scanning `./src/index.js` and `./src/routes/*.js`.
 - `src/index.js` — Express app (`cors`, `express.json`), `/api-docs` (non-prod), `/api/health`, mounts `/api/cylinders`, `/api/areas`, `/api/b2b-inquiries`, `/api/auth`, exports `app`.
 
@@ -47,8 +47,13 @@
 - `POST /api/b2b-inquiries` — Submit B2B inquiry (`phone` required, optional `businessName`, `contactName`, `areaId`, `estimatedQty`, `message`).
 - `POST /api/auth/register`, `POST /api/auth/login` — Customer/Admin registration & JWT login.
 - `POST /api/auth/rider/register`, `POST /api/auth/rider/login` — Rider application (`pending` approval) & approved rider JWT login.
+- `GET /api/auth/riders` — List approved riders (protected: `admin`).
 - `GET /api/auth/me` — Get current authenticated user profile (`requireAuth`).
-- `POST /api/orders` — Place COD order (`requireAuth`, decrements cylinder stock in transaction).
+- `GET /api/orders` — List recent orders with items, rider & area (protected: `admin`, `rider`).
+- `PATCH /api/orders/:id/status` — Update order status / optional `riderId` (protected: `admin`, `rider`).
+- `PATCH /api/cylinders/:id` — Update cylinder stock and refill price (protected: `admin`).
+- `GET /api/b2b-inquiries`, `PATCH /api/b2b-inquiries/:id` — List & update B2B leads (protected: `admin`).
+- `POST /api/orders` — Place COD order (`requireAuth`, `customer` or `admin`, decrements cylinder stock in transaction).
 - `GET /api/orders/track?phone=...` — Track orders by `customerPhone` or `trackingCode`.
 
 ---
@@ -59,3 +64,5 @@
 - [x] **Phase 3:** Auth endpoints (`src/routes/auth.routes.js`) + connected frontend `AuthContext.jsx`, `axios.js`, `AuthForm.jsx`, `Navbar.jsx`.
 - [x] **Phase 4:** Orders & tracking (`POST /api/orders`, `GET /api/orders/track?phone=...`) + connect `CheckoutModal` & `Navbar` track drawer.
 - [x] **Phase 5:** End-to-end testing & Vercel deployment.
+- **Note (Optional Future Work):**
+  - **রাইডার ক্যাশ সেটলমেন্ট (অপশনাল):** অ্যাডমিন ড্যাশবোর্ডের `"ক্যাশ বুঝে নিলাম (Settle Cash)"` বাটনটি আপাতত `demoStore`-এ কাজ করে (ব্যাকএন্ডের `rider_cash_ledger` টেবিলের জন্য আলাদা এন্ডপয়েন্ট এখনো যোগ করা হয়নি, তবে এটি কোনো এরর বা ক্র্যাশ করবে না)।
