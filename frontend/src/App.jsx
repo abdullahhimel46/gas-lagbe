@@ -9,6 +9,7 @@ import RiderRegisterPage from './pages/RiderRegisterPage';
 import TrackOrderPage from './pages/TrackOrderPage';
 import RiderDashboard from './pages/RiderDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import UserDashboard from './pages/UserDashboard';
 import ProductDetailsPage from './pages/ProductDetailsPage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -19,6 +20,7 @@ const ROUTES = {
     '/rider/login': RiderLoginPage,
     '/rider/register': RiderRegisterPage,
     '/track': TrackOrderPage,
+    '/dashboard': UserDashboard,
     '/rider': RiderDashboard,
     '/admin': AdminDashboard,
 };
@@ -146,10 +148,13 @@ export default function App() {
     const userRole = auth?.user?.role;
     const isAdminRoute = pathname === '/admin';
     const isRiderRoute = pathname === '/rider';
+    const isDashboardRoute = pathname === '/dashboard';
     const isStorefront = pathname === '/' || /^\/cylinders\/\d+$/.test(pathname);
 
     const isUnauthorizedAdmin = isAdminRoute && userRole !== 'admin';
     const isUnauthorizedRider = isRiderRoute && userRole !== 'rider';
+    const isUnauthorizedDashboard =
+        isDashboardRoute && (!auth?.isAuthenticated || (userRole && userRole !== 'customer'));
 
     useEffect(() => {
         if (isUnauthorizedAdmin) {
@@ -158,6 +163,10 @@ export default function App() {
         }
         if (isUnauthorizedRider) {
             navigate(userRole === 'admin' ? '/admin' : auth?.isAuthenticated ? '/' : '/rider/login');
+            return;
+        }
+        if (isUnauthorizedDashboard) {
+            navigate(userRole === 'admin' ? '/admin' : userRole === 'rider' ? '/rider' : '/login');
             return;
         }
         if (auth?.isAuthenticated && userRole && userRole !== 'customer' && isStorefront) {
@@ -170,10 +179,11 @@ export default function App() {
         isStorefront,
         isUnauthorizedAdmin,
         isUnauthorizedRider,
+        isUnauthorizedDashboard,
         navigate,
     ]);
 
-    if (isUnauthorizedAdmin || isUnauthorizedRider) {
+    if (isUnauthorizedAdmin || isUnauthorizedRider || isUnauthorizedDashboard) {
         return null;
     }
 

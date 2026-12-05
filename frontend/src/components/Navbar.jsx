@@ -341,6 +341,17 @@ export default function Navbar({ onQuickRefill, trackerOpen, onToggleTracker }) 
                         </p>
                         <p className="text-[11px] text-slate-500">{auth.user?.phone}</p>
                       </div>
+                      {auth.user?.role !== 'rider' &&
+                        auth.user?.role !== 'admin' &&
+                        ui?.pathname !== '/dashboard' && (
+                        <a
+                          href="/dashboard"
+                          onClick={() => setAccountOpen(false)}
+                          className="block px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-orange-50 hover:text-orange-600 transition"
+                        >
+                          আমার ড্যাশবোর্ড
+                        </a>
+                      )}
                       {auth.user?.role === 'rider' && ui?.pathname !== '/rider' && (
                         <a
                           href="/rider"

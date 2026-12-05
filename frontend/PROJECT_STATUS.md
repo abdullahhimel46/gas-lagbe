@@ -1,6 +1,6 @@
 # গ্যাস লাগবে (Gas Lagbe) — Frontend Project Status & Memory Bank
 
-> **Last Updated:** 2026-12-04  
+> **Last Updated:** 2026-12-05  
 > **Brand:** গ্যাস লাগবে (Bangla-first LPG Gas Delivery PWA)  
 > **Service Area:** চাঁপাইনবাবগঞ্জ (সদর, নিউ মার্কেট, কলেজ পাড়া, শিবগঞ্জ, গোমস্তাপুর ও আশেপাশে)
 
@@ -38,6 +38,7 @@
   - Rider: `rider_login` (`/rider/login`) & `rider_register` (`/rider/register`) with interactive `Bike` SVG badge, `মোবাইল নম্বর`, `এনআইডি (NID) নম্বর` (optional, no label suffix), `ড্রাইভিং লাইসেন্স নম্বর (ঐচ্ছিক)`, optional `ডেলিভারি এলাকা (ঐচ্ছিক)` via `useDeliveryAreas`, and Admin Approval Pending confirmation state
 - `src/pages/HomePage.jsx` — Hero promo banner, Refill vs New Package toggle, `GET /cylinders` catalog with skeleton loader & fallback data (`Bashundhara`, `Omera`, `Jamuna`), trust badges
 - `src/pages/ProductDetailsPage.jsx` — Daraz-style cylinder details (`/cylinders/:id`) with auth-gated checkout, variant toggle, and Similar Products
+- `src/pages/UserDashboard.jsx` — Customer dashboard (`/dashboard`) with 1-click reorder banner, active order tracker, order history, and saved address/valve preference (`22mm`/`20mm`)
 - `src/pages/LoginPage.jsx`, `RegisterPage.jsx`, `RiderLoginPage.jsx`, `RiderRegisterPage.jsx`
 - `src/App.jsx` — Zero-dependency SPA router with `popstate` + global internal `<a>` click interception
 

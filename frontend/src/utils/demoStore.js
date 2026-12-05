@@ -1,11 +1,16 @@
 const ORDERS_KEY = 'gas_lagbe_demo_orders_v1';
 const CYLINDERS_KEY = 'gas_lagbe_demo_cylinders_v1';
+const CUSTOMER_PROFILES_KEY = 'gas_lagbe_demo_customer_profiles_v1';
 
 export const RIDERS = ['রহিম উদ্দিন', 'করিম শেখ', 'সোহেল রানা'];
 
 export const ORDER_STATUS_META = {
     pending: {
         label: 'অপেক্ষমান',
+        badgeClass: 'badge-brand',
+    },
+    assigned: {
+        label: 'রাইডার নির্ধারিত',
         badgeClass: 'badge-brand',
     },
     on_the_way: {
@@ -15,6 +20,10 @@ export const ORDER_STATUS_META = {
     delivered: {
         label: 'ডেলিভারি সম্পন্ন',
         badgeClass: 'badge-success',
+    },
+    cancelled: {
+        label: 'বাতিল',
+        badgeClass: 'badge-danger',
     },
 };
 
@@ -260,4 +269,55 @@ export function assignRider(orderCode, riderName) {
     );
     writeStorage(ORDERS_KEY, updated);
     return updated;
+}
+
+const DEFAULT_CUSTOMER_PROFILE = {
+    area: 'সদর',
+    address: '',
+    valveSize: '22mm',
+};
+
+function readProfilesMap() {
+    try {
+        const raw = localStorage.getItem(CUSTOMER_PROFILES_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
+export function getCustomerProfile(phone) {
+    const key = String(phone || '').trim();
+    if (!key) return { ...DEFAULT_CUSTOMER_PROFILE };
+    const map = readProfilesMap();
+    return {
+        ...DEFAULT_CUSTOMER_PROFILE,
+        ...(map[key] || {}),
+    };
+}
+
+export function saveCustomerProfile(phone, updates) {
+    const key = String(phone || '').trim();
+    const current = getCustomerProfile(key);
+    const next = {
+        ...current,
+        area: updates.area !== undefined ? String(updates.area).trim() || 'সদর' : current.area,
+        address: updates.address !== undefined ? String(updates.address).trim() : current.address,
+        valveSize: updates.valveSize === '20mm' ? '20mm' : '22mm',
+    };
+    if (key) {
+        const map = readProfilesMap();
+        map[key] = next;
+        writeStorage(CUSTOMER_PROFILES_KEY, map);
+    }
+    return next;
+}
+
+export function getOrdersByPhone(phone) {
+    const cleaned = String(phone || '').trim().toLowerCase();
+    if (!cleaned) return [];
+    return getOrders().filter(
+        (order) => String(order.customerPhone || '').trim().toLowerCase() === cleaned
+    );
 }
