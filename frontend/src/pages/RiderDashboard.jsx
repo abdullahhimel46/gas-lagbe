@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Bike, CheckCircle2, MapPin, PhoneCall, Truck, Wallet } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 import {
     getOrders,
     ORDER_STATUS_META,
@@ -10,9 +12,54 @@ import {
     updateOrderStatus,
 } from '../utils/demoStore';
 
+function normalizeRiderOrder(item) {
+    const firstItem = Array.isArray(item?.items) && item.items.length > 0 ? item.items[0] : null;
+    const quantity = Number(item?.quantity ?? firstItem?.quantity ?? 1) || 1;
+    const totalPrice = Number(item?.totalPrice ?? item?.totalAmount ?? 0);
+
+    return {
+        ...item,
+        orderCode: item?.orderCode || item?.trackingCode || (item?.id ? `GL-${item.id}` : ''),
+        brand: item?.brand || firstItem?.brand || '',
+        weightKg: item?.weightKg ?? firstItem?.weightKg ?? '',
+        quantity,
+        totalPrice,
+        address: item?.address || item?.deliveryAddress || '',
+        assignedRider: item?.assignedRider || item?.riderName || '',
+    };
+}
+
 export default function RiderDashboard() {
+    const auth = useAuth();
     const [orders, setOrders] = useState(() => getOrders());
     const [selectedRider, setSelectedRider] = useState('all');
+
+    useEffect(() => {
+        let cancelled = false;
+        api.get('/orders')
+            .then((res) => {
+                if (cancelled) return;
+                const list = res.data?.data || res.data?.orders;
+                if (Array.isArray(list)) {
+                    setOrders(list.map(normalizeRiderOrder));
+                }
+            })
+            .catch(() => {
+                // Demo/offline fallback already loaded from demoStore
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const riderOptions = useMemo(() => {
+        const names = new Set(RIDERS);
+        if (auth?.user?.name) names.add(auth.user.name);
+        for (const o of orders) {
+            if (o.assignedRider) names.add(o.assignedRider);
+        }
+        return Array.from(names);
+    }, [orders, auth?.user?.name]);
 
     const visibleOrders = useMemo(() => {
         if (selectedRider === 'all') return orders;
@@ -28,12 +75,26 @@ export default function RiderDashboard() {
     );
 
     const activeCount = useMemo(
-        () => visibleOrders.filter((o) => o.status !== 'delivered').length,
+        () => visibleOrders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled').length,
         [visibleOrders]
     );
 
-    const handleStatusChange = (orderCode, nextStatus) => {
-        setOrders(updateOrderStatus(orderCode, nextStatus));
+    const handleStatusChange = async (order, nextStatus) => {
+        const orderCode = order.orderCode;
+        setOrders((prev) =>
+            prev.map((o) => (o.orderCode === orderCode ? { ...o, status: nextStatus } : o))
+        );
+        updateOrderStatus(orderCode, nextStatus);
+
+        try {
+            const payload = {
+                status: nextStatus,
+                ...(nextStatus === 'on_the_way' && auth?.user?.id ? { riderId: auth.user.id } : {}),
+            };
+            await api.patch(`/orders/${order.id || orderCode}/status`, payload);
+        } catch {
+            // Demo/offline fallback already updated in demoStore
+        }
     };
 
     return (
@@ -56,7 +117,7 @@ export default function RiderDashboard() {
                         className="ui-input sm:w-52"
                     >
                         <option value="all">সকল রাইডার</option>
-                        {RIDERS.map((rider) => (
+                        {riderOptions.map((rider) => (
                             <option key={rider} value={rider}>
                                 {rider}
                             </option>
@@ -137,10 +198,10 @@ export default function RiderDashboard() {
                                         <span>কল করুন</span>
                                     </a>
 
-                                    {order.status === 'pending' && (
+                                    {(order.status === 'pending' || order.status === 'assigned') && (
                                         <button
                                             type="button"
-                                            onClick={() => handleStatusChange(order.orderCode, 'on_the_way')}
+                                            onClick={() => handleStatusChange(order, 'on_the_way')}
                                             className="btn-dark text-xs py-2 px-3.5 flex-1"
                                         >
                                             <Truck className="w-3.5 h-3.5" />
@@ -151,7 +212,7 @@ export default function RiderDashboard() {
                                     {order.status === 'on_the_way' && (
                                         <button
                                             type="button"
-                                            onClick={() => handleStatusChange(order.orderCode, 'delivered')}
+                                            onClick={() => handleStatusChange(order, 'delivered')}
                                             className="btn-primary text-xs py-2 px-3.5 flex-1"
                                         >
                                             <CheckCircle2 className="w-3.5 h-3.5" />

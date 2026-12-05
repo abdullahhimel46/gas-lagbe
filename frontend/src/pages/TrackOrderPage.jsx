@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import api from '../api/axios';
 import { findOrder, ORDER_STATUS_META, toBnDigits } from '../utils/demoStore';
 
 const STEPS = [
@@ -19,14 +20,50 @@ const STEPS = [
     { key: 'delivered', label: 'ডেলিভারি সম্পন্ন', icon: CheckCircle2 },
 ];
 
+function normalizeTrackedOrder(item) {
+    if (!item) return null;
+    const firstItem = Array.isArray(item.items) && item.items.length > 0 ? item.items[0] : null;
+    const quantity = Number(item.quantity ?? firstItem?.quantity ?? 1) || 1;
+    const totalPrice = Number(
+        item.totalPrice ??
+            item.totalAmount ??
+            (firstItem ? Number(firstItem.unitPrice || 0) * quantity : 0)
+    );
+
+    return {
+        ...item,
+        orderCode: item.orderCode || item.trackingCode || (item.id ? `GL-${item.id}` : ''),
+        brand: item.brand || firstItem?.brand || '',
+        weightKg: item.weightKg ?? firstItem?.weightKg ?? '',
+        quantity,
+        totalPrice,
+        address: item.address || item.deliveryAddress || '',
+        assignedRider: item.assignedRider || item.riderName || '',
+    };
+}
+
 export default function TrackOrderPage() {
     const [query, setQuery] = useState('');
     const [result, setResult] = useState(undefined);
+    const [searching, setSearching] = useState(false);
 
-    const runSearch = (value) => {
+    const runSearch = async (value) => {
         const cleaned = value.trim();
         if (!cleaned) return;
-        setResult(findOrder(cleaned));
+        setSearching(true);
+        try {
+            const res = await api.get('/orders/track', { params: { phone: cleaned } });
+            const raw = res.data?.data || res.data?.orders?.[0] || null;
+            if (raw) {
+                setResult(normalizeTrackedOrder(raw));
+                return;
+            }
+            setResult(findOrder(cleaned));
+        } catch {
+            setResult(findOrder(cleaned));
+        } finally {
+            setSearching(false);
+        }
     };
 
     const handleSubmit = (e) => {
@@ -35,7 +72,9 @@ export default function TrackOrderPage() {
     };
 
     const activeStepIndex = result
-        ? STEPS.findIndex((s) => s.key === result.status)
+        ? result.status === 'assigned'
+            ? 1
+            : STEPS.findIndex((s) => s.key === result.status)
         : -1;
 
     return (
@@ -66,9 +105,9 @@ export default function TrackOrderPage() {
                                 className="ui-input pl-10"
                             />
                         </div>
-                        <button type="submit" className="btn-primary text-sm shrink-0">
+                        <button type="submit" disabled={searching} className="btn-primary text-sm shrink-0 disabled:opacity-60">
                             <PackageSearch className="w-4 h-4" />
-                            <span>অর্ডার খুঁজুন</span>
+                            <span>{searching ? 'খোঁজা হচ্ছে...' : 'অর্ডার খুঁজুন'}</span>
                         </button>
                     </form>
 

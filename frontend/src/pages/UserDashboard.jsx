@@ -49,6 +49,28 @@ function getActiveStep(status) {
     return 1;
 }
 
+function normalizeOrder(item) {
+    const firstItem = Array.isArray(item?.items) && item.items.length > 0 ? item.items[0] : null;
+    const quantity = Number(item?.quantity ?? firstItem?.quantity ?? 1) || 1;
+    const totalPrice = Number(
+        item?.totalPrice ??
+            item?.totalAmount ??
+            (firstItem ? Number(firstItem.unitPrice || 0) * quantity : 0)
+    );
+
+    return {
+        ...item,
+        orderCode: item?.orderCode || item?.trackingCode || (item?.id ? `GL-${item.id}` : ''),
+        cylinderId: item?.cylinderId ?? firstItem?.cylinderId,
+        brand: item?.brand || firstItem?.brand || '',
+        weightKg: item?.weightKg ?? firstItem?.weightKg ?? '',
+        orderType: item?.orderType || firstItem?.orderType || 'refill',
+        quantity,
+        totalPrice,
+        address: item?.address || item?.deliveryAddress || '',
+    };
+}
+
 export default function UserDashboard() {
     const auth = useAuth();
     const ui = useUI();
@@ -82,14 +104,12 @@ export default function UserDashboard() {
 
                 const seen = new Set();
                 const merged = [];
-                for (const item of [...serverOrders, ...localOrders]) {
-                    const code = item.orderCode || item.trackingCode;
+                for (const rawItem of [...serverOrders, ...localOrders]) {
+                    const normalized = normalizeOrder(rawItem);
+                    const code = normalized.orderCode;
                     if (code && seen.has(code)) continue;
                     if (code) seen.add(code);
-                    merged.push({
-                        ...item,
-                        orderCode: code || `GL-${item.id || ''}`,
-                    });
+                    merged.push(normalized);
                 }
                 setOrders(merged);
             })
@@ -127,7 +147,13 @@ export default function UserDashboard() {
         setReorderingCode(triggerKey);
 
         const cylinders = getCylinders();
-        const matchedCylinder = cylinders.find((c) => c.id === sourceOrder.cylinderId);
+        const matchedCylinder =
+            cylinders.find((c) => c.id === sourceOrder.cylinderId) ||
+            cylinders.find(
+                (c) =>
+                    c.brand === sourceOrder.brand &&
+                    Number(c.weightKg) === Number(sourceOrder.weightKg)
+            );
         const qty = Number(sourceOrder.quantity) || 1;
         const unitPrice = matchedCylinder
             ? sourceOrder.orderType === 'new_package'
@@ -136,7 +162,7 @@ export default function UserDashboard() {
             : Math.round((Number(sourceOrder.totalPrice) || 1450) / qty);
 
         const payload = {
-            cylinderId: sourceOrder.cylinderId || 1,
+            cylinderId: matchedCylinder?.id || sourceOrder.cylinderId || 1,
             brand: sourceOrder.brand,
             weightKg: sourceOrder.weightKg,
             orderType: sourceOrder.orderType || 'refill',
