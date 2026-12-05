@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { eq, or } from 'drizzle-orm';
+import { and, eq, or } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { areas, riderProfiles, users } from '../db/schema.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -320,6 +320,31 @@ router.get('/me', requireAuth, async (req, res) => {
     }
 
     return res.json({ success: true, data: sanitizeUser(user, profile) });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/auth/riders:
+ *   get:
+ *     summary: অনুমোদিত রাইডারদের তালিকা দেখুন (Admin)
+ *     tags: [Auth]
+ */
+router.get('/riders', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const rows = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        phone: users.phone,
+      })
+      .from(users)
+      .innerJoin(riderProfiles, eq(users.id, riderProfiles.userId))
+      .where(and(eq(users.role, 'rider'), eq(riderProfiles.approvalStatus, 'approved')));
+
+    return res.json({ success: true, data: rows });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

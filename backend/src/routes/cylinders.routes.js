@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { cylinders } from '../db/schema.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
@@ -87,6 +88,60 @@ router.post('/', requireAuth, requireRole('admin'), async (req, res) => {
     res.status(201).json({ success: true, data: newCylinder });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/cylinders/{id}:
+ *   patch:
+ *     summary: Update cylinder stock and refill price (Admin)
+ *     tags: [Cylinders]
+ */
+router.patch('/:id', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const cylinderId = Number(req.params.id);
+    if (!Number.isInteger(cylinderId) || cylinderId <= 0) {
+      return res.status(400).json({ success: false, message: 'সঠিক সিলিন্ডার আইডি দিন।' });
+    }
+
+    const { filledStock, emptyStock, refillPrice, newPackagePrice } = req.body;
+    const updates = {};
+
+    for (const [key, val] of Object.entries({ filledStock, emptyStock, refillPrice, newPackagePrice })) {
+      if (val === undefined) continue;
+      const num = Number(val);
+      if (!Number.isInteger(num) || num < 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'স্টক ও মূল্য ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে।',
+        });
+      }
+      updates[key] = num;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'আপডেট করার জন্য অন্তত একটি ফিল্ড দিন।',
+      });
+    }
+
+    updates.updatedAt = new Date();
+
+    const [updated] = await db
+      .update(cylinders)
+      .set(updates)
+      .where(eq(cylinders.id, cylinderId))
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'সিলিন্ডার খুঁজে পাওয়া যায়নি।' });
+    }
+
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
   }
 });
 

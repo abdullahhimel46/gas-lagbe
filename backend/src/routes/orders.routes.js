@@ -2,7 +2,7 @@ import { Router } from 'express';
 import crypto from 'node:crypto';
 import { desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { areas, cylinders, orderItems, orders } from '../db/schema.js';
+import { areas, cylinders, orderItems, orders, users } from '../db/schema.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -13,6 +13,150 @@ function generateTrackingCode() {
   return `GL-${num}${suffix}`;
 }
 
+async function attachItemsToOrders(orderRows) {
+  if (orderRows.length === 0) return [];
+  const orderIds = orderRows.map((o) => o.id);
+  const items = await db
+    .select({
+      orderId: orderItems.orderId,
+      cylinderId: orderItems.cylinderId,
+      orderType: orderItems.orderType,
+      quantity: orderItems.quantity,
+      unitPrice: orderItems.unitPrice,
+      brand: cylinders.brand,
+      weightKg: cylinders.weightKg,
+    })
+    .from(orderItems)
+    .leftJoin(cylinders, eq(orderItems.cylinderId, cylinders.id))
+    .where(inArray(orderItems.orderId, orderIds));
+
+  const itemsByOrder = new Map();
+  for (const item of items) {
+    if (!itemsByOrder.has(item.orderId)) itemsByOrder.set(item.orderId, []);
+    itemsByOrder.get(item.orderId).push(item);
+  }
+
+  return orderRows.map((o) => ({
+    ...o,
+    items: itemsByOrder.get(o.id) || [],
+  }));
+}
+
+const VALID_ORDER_STATUSES = ['pending', 'assigned', 'on_the_way', 'delivered', 'cancelled'];
+
+/**
+ * @swagger
+ * /api/orders:
+ *   get:
+ *     summary: List recent orders (admin only)
+ *     tags: [Orders]
+ */
+router.get('/', requireAuth, requireRole('admin', 'rider'), async (req, res) => {
+  try {
+    const baseQuery = db
+      .select({
+        id: orders.id,
+        trackingCode: orders.trackingCode,
+        customerName: orders.customerName,
+        customerPhone: orders.customerPhone,
+        deliveryAddress: orders.deliveryAddress,
+        totalAmount: orders.totalAmount,
+        paymentMethod: orders.paymentMethod,
+        status: orders.status,
+        riderId: orders.riderId,
+        riderName: users.name,
+        areaName: areas.bnName,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .leftJoin(users, eq(orders.riderId, users.id))
+      .leftJoin(areas, eq(orders.areaId, areas.id));
+
+    const currentUserId = req.user.id || req.user.userId;
+    const rows =
+      req.user.role === 'rider' && currentUserId
+        ? await baseQuery
+            .where(or(eq(orders.riderId, currentUserId), eq(orders.status, 'pending')))
+            .orderBy(desc(orders.createdAt))
+            .limit(100)
+        : await baseQuery.orderBy(desc(orders.createdAt)).limit(100);
+
+    const enriched = await attachItemsToOrders(rows);
+    return res.json({ success: true, data: enriched, orders: enriched });
+  } catch (err) {
+    console.error('GET /api/orders error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'অর্ডার তালিকা লোড করতে সমস্যা হয়েছে।',
+    });
+  }
+});
+
+/**
+ * @swagger
+ * /api/orders/{id}/status:
+ *   patch:
+ *     summary: Update order status or rider assignment (admin or rider)
+ *     tags: [Orders]
+ */
+router.patch('/:id/status', requireAuth, requireRole('admin', 'rider'), async (req, res) => {
+  try {
+    const rawId = String(req.params.id || '').trim();
+    const numericId = Number(rawId);
+    const isNumeric = Number.isInteger(numericId) && numericId > 0;
+
+    const { status, riderId } = req.body;
+    if (!status || !VALID_ORDER_STATUSES.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'সঠিক অর্ডার স্ট্যাটাস দিন।',
+      });
+    }
+
+    const updates = {
+      status,
+      updatedAt: new Date(),
+      ...(status === 'delivered' ? { deliveredAt: new Date() } : {}),
+    };
+
+    if (riderId !== undefined) {
+      const parsedRiderId = riderId === null || riderId === '' ? null : Number(riderId);
+      if (parsedRiderId !== null && (!Number.isInteger(parsedRiderId) || parsedRiderId <= 0)) {
+        return res.status(400).json({
+          success: false,
+          message: 'সঠিক রাইডার আইডি দিন।',
+        });
+      }
+      updates.riderId = parsedRiderId;
+    }
+
+    const whereClause = isNumeric
+      ? eq(orders.id, numericId)
+      : eq(orders.trackingCode, rawId.toUpperCase());
+
+    const [updated] = await db
+      .update(orders)
+      .set(updates)
+      .where(whereClause)
+      .returning();
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        message: 'অর্ডারটি খুঁজে পাওয়া যায়নি।',
+      });
+    }
+
+    return res.json({ success: true, data: updated, order: updated });
+  } catch (err) {
+    console.error('PATCH /api/orders/:id/status error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'অর্ডার স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে।',
+    });
+  }
+});
+
 /**
  * @swagger
  * /api/orders:
@@ -20,7 +164,7 @@ function generateTrackingCode() {
  *     summary: Place a new LPG cylinder order (authenticated customer)
  *     tags: [Orders]
  */
-router.post('/', requireAuth, requireRole('customer'), async (req, res) => {
+router.post('/', requireAuth, requireRole('customer', 'admin'), async (req, res) => {
   try {
     const {
       customerName,
@@ -211,9 +355,11 @@ router.get('/track', async (req, res) => {
         totalAmount: orders.totalAmount,
         paymentMethod: orders.paymentMethod,
         status: orders.status,
+        riderName: users.name,
         createdAt: orders.createdAt,
       })
       .from(orders)
+      .leftJoin(users, eq(orders.riderId, users.id))
       .where(or(eq(orders.customerPhone, query), eq(orders.trackingCode, query.toUpperCase())))
       .orderBy(desc(orders.createdAt))
       .limit(5);
@@ -226,30 +372,7 @@ router.get('/track', async (req, res) => {
       });
     }
 
-    const orderIds = matchedOrders.map((o) => o.id);
-    const items = await db
-      .select({
-        orderId: orderItems.orderId,
-        orderType: orderItems.orderType,
-        quantity: orderItems.quantity,
-        unitPrice: orderItems.unitPrice,
-        brand: cylinders.brand,
-        weightKg: cylinders.weightKg,
-      })
-      .from(orderItems)
-      .leftJoin(cylinders, eq(orderItems.cylinderId, cylinders.id))
-      .where(inArray(orderItems.orderId, orderIds));
-
-    const itemsByOrder = new Map();
-    for (const item of items) {
-      if (!itemsByOrder.has(item.orderId)) itemsByOrder.set(item.orderId, []);
-      itemsByOrder.get(item.orderId).push(item);
-    }
-
-    const enriched = matchedOrders.map((o) => ({
-      ...o,
-      items: itemsByOrder.get(o.id) || [],
-    }));
+    const enriched = await attachItemsToOrders(matchedOrders);
 
     return res.json({
       success: true,
