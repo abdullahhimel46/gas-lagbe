@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
-import { desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { areas, cylinders, orderItems, orders, users } from '../db/schema.js';
+import { areas, cylinders, orderItems, orders, riderCashLedger, users } from '../db/schema.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -60,17 +60,21 @@ router.get('/', requireAuth, requireRole('admin', 'rider'), async (req, res) => 
         customerName: orders.customerName,
         customerPhone: orders.customerPhone,
         deliveryAddress: orders.deliveryAddress,
+        latitude: orders.latitude,
+        longitude: orders.longitude,
         totalAmount: orders.totalAmount,
         paymentMethod: orders.paymentMethod,
         status: orders.status,
         riderId: orders.riderId,
         riderName: users.name,
         areaName: areas.bnName,
+        cashSettled: sql`COALESCE(${riderCashLedger.isSettledWithAdmin}, false)`,
         createdAt: orders.createdAt,
       })
       .from(orders)
       .leftJoin(users, eq(orders.riderId, users.id))
-      .leftJoin(areas, eq(orders.areaId, areas.id));
+      .leftJoin(areas, eq(orders.areaId, areas.id))
+      .leftJoin(riderCashLedger, eq(orders.id, riderCashLedger.orderId));
 
     const currentUserId = req.user.id || req.user.userId;
     const rows =
@@ -134,6 +138,40 @@ router.patch('/:id/status', requireAuth, requireRole('admin', 'rider'), async (r
       ? eq(orders.id, numericId)
       : eq(orders.trackingCode, rawId.toUpperCase());
 
+    if (req.user.role === 'rider') {
+      const currentUserId = req.user.id || req.user.userId;
+      const [existing] = await db
+        .select({ id: orders.id, riderId: orders.riderId, status: orders.status })
+        .from(orders)
+        .where(whereClause)
+        .limit(1);
+
+      if (!existing) {
+        return res.status(404).json({
+          success: false,
+          message: 'অর্ডারটি খুঁজে পাওয়া যায়নি।',
+        });
+      }
+
+      if (existing.riderId && existing.riderId !== currentUserId) {
+        return res.status(403).json({
+          success: false,
+          message: 'আপনি অন্য রাইডারের অর্ডার আপডেট করতে পারবেন না।',
+        });
+      }
+
+      if (updates.riderId !== undefined && updates.riderId !== currentUserId) {
+        return res.status(403).json({
+          success: false,
+          message: 'রাইডার অন্য রাইডারকে অর্ডার অ্যাসাইন করতে পারবেন না।',
+        });
+      }
+
+      if (!existing.riderId && status === 'on_the_way' && currentUserId) {
+        updates.riderId = currentUserId;
+      }
+    }
+
     const [updated] = await db
       .update(orders)
       .set(updates)
@@ -147,12 +185,70 @@ router.patch('/:id/status', requireAuth, requireRole('admin', 'rider'), async (r
       });
     }
 
+    if (updated.status === 'delivered' && updated.riderId) {
+      await db
+        .insert(riderCashLedger)
+        .values({
+          riderId: updated.riderId,
+          orderId: updated.id,
+          amountCollected: updated.totalAmount,
+          isSettledWithAdmin: false,
+        })
+        .onConflictDoNothing({ target: riderCashLedger.orderId });
+    }
+
     return res.json({ success: true, data: updated, order: updated });
   } catch (err) {
     console.error('PATCH /api/orders/:id/status error:', err);
     return res.status(500).json({
       success: false,
       message: 'অর্ডার স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে।',
+    });
+  }
+});
+
+/**
+ * @swagger
+ * /api/orders/ledger/{riderId}/settle:
+ *   post:
+ *     summary: Settle all unsettled cash for a rider (admin only)
+ *     tags: [Orders]
+ */
+router.post('/ledger/:riderId/settle', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const parsedRiderId = Number(req.params.riderId);
+    if (!Number.isInteger(parsedRiderId) || parsedRiderId <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'সঠিক রাইডার আইডি দিন।',
+      });
+    }
+
+    const settledBy = req.user.id || req.user.userId || null;
+    const settledRows = await db
+      .update(riderCashLedger)
+      .set({
+        isSettledWithAdmin: true,
+        settledBy,
+        settledAt: new Date(),
+      })
+      .where(
+        and(
+          eq(riderCashLedger.riderId, parsedRiderId),
+          eq(riderCashLedger.isSettledWithAdmin, false)
+        )
+      )
+      .returning();
+
+    return res.json({
+      success: true,
+      settledCount: settledRows.length,
+    });
+  } catch (err) {
+    console.error('POST /api/orders/ledger/:riderId/settle error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'ক্যাশ সেটলমেন্ট করতে সমস্যা হয়েছে।',
     });
   }
 });
@@ -172,6 +268,8 @@ router.post('/', requireAuth, requireRole('customer', 'admin'), async (req, res)
       customerPhone,
       address,
       deliveryAddress,
+      latitude,
+      longitude,
       areaId,
       paymentMethod = 'COD',
       items,
@@ -274,6 +372,18 @@ router.post('/', requireAuth, requireRole('customer', 'admin'), async (req, res)
     const trackingCode = generateTrackingCode();
     const validPayment = ['COD', 'bKash', 'Nagad'].includes(paymentMethod) ? paymentMethod : 'COD';
 
+    const parsedLat = latitude !== undefined && latitude !== null && latitude !== '' ? Number(latitude) : null;
+    const parsedLng = longitude !== undefined && longitude !== null && longitude !== '' ? Number(longitude) : null;
+    const hasValidCoords =
+      parsedLat !== null &&
+      parsedLng !== null &&
+      Number.isFinite(parsedLat) &&
+      Number.isFinite(parsedLng) &&
+      parsedLat >= -90 &&
+      parsedLat <= 90 &&
+      parsedLng >= -180 &&
+      parsedLng <= 180;
+
     const createdOrder = await db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
@@ -284,6 +394,12 @@ router.post('/', requireAuth, requireRole('customer', 'admin'), async (req, res)
           customerPhone: cleanPhone,
           areaId: parsedAreaId,
           deliveryAddress: cleanAddress,
+          ...(hasValidCoords
+            ? {
+                latitude: parsedLat.toFixed(7),
+                longitude: parsedLng.toFixed(7),
+              }
+            : {}),
           subtotal,
           deliveryCharge,
           totalAmount,
@@ -352,6 +468,8 @@ router.get('/track', async (req, res) => {
         customerName: orders.customerName,
         customerPhone: orders.customerPhone,
         deliveryAddress: orders.deliveryAddress,
+        latitude: orders.latitude,
+        longitude: orders.longitude,
         totalAmount: orders.totalAmount,
         paymentMethod: orders.paymentMethod,
         status: orders.status,

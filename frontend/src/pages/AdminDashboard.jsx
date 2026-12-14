@@ -402,7 +402,7 @@ export default function AdminDashboard() {
         }
     };
 
-    const handleSettleCash = (riderName) => {
+    const handleSettleCash = async (riderName, riderId) => {
         setOrders((prev) =>
             prev.map((o) =>
                 o.assignedRider === riderName && o.status === 'delivered'
@@ -411,6 +411,13 @@ export default function AdminDashboard() {
             )
         );
         settleRiderCash(riderName);
+        if (riderId) {
+            try {
+                await api.post(`/orders/ledger/${riderId}/settle`);
+            } catch {
+                // Demo/offline fallback already updated in demoStore
+            }
+        }
         showToast(`${riderName}-এর ক্যাশ বুঝে নেওয়া হয়েছে`);
     };
 
@@ -1046,7 +1053,7 @@ export default function AdminDashboard() {
                                                             <button
                                                                 type="button"
                                                                 disabled={r.unsettledCash <= 0}
-                                                                onClick={() => handleSettleCash(r.name)}
+                                                                onClick={() => handleSettleCash(r.name, r.id)}
                                                                 className="btn-primary py-1.5 px-3 text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                                                             >
                                                                 ক্যাশ বুঝে নিলাম
