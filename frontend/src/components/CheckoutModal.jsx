@@ -1,8 +1,13 @@
 import { useState } from 'react';
-import { CheckCircle2, Minus, Plus, Truck, X } from 'lucide-react';
+import { CheckCircle2, LocateFixed, Minus, Plus, Truck, X } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { addOrder, toBnDigits } from '../utils/demoStore';
+/*
+ * [Optional / Future Feature] Interactive Leaflet + OpenStreetMap Pin Picker Modal
+ * Kept commented out for now — re-enable if you want customers to manually drag a pin on a map.
+ * import MapPickerModal from './MapPickerModal';
+ */
 
 export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCreated }) {
     const auth = useAuth();
@@ -10,8 +15,14 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
         customerName: auth?.user?.name || '',
         phone: auth?.user?.phone || '',
         address: auth?.user?.address || '',
+        latitude: null,
+        longitude: null,
         quantity: 1,
     });
+    const [locating, setLocating] = useState(false);
+    const [locationError, setLocationError] = useState('');
+    const [lowAccuracyNote, setLowAccuracyNote] = useState(false);
+    // const [showMapPicker, setShowMapPicker] = useState(false); // Leaflet map modal state (commented out)
     const [submitting, setSubmitting] = useState(false);
     const [createdOrder, setCreatedOrder] = useState(null);
     const [error, setError] = useState('');
@@ -35,6 +46,68 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
         }));
     };
 
+    const handleDetectLocation = () => {
+        if (!navigator.geolocation) {
+            setLocationError('আপনার ব্রাউজারে GPS লোকেশন সাপোর্ট করে না।');
+            return;
+        }
+        setLocating(true);
+        setLocationError('');
+        setLowAccuracyNote(false);
+
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                const lat = Number(pos.coords.latitude.toFixed(7));
+                const lng = Number(pos.coords.longitude.toFixed(7));
+                const accuracyMeters = pos.coords.accuracy || 0;
+                let detectedAddress = '';
+
+                try {
+                    const res = await fetch(
+                        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=bn,en`
+                    );
+                    if (res.ok) {
+                        const data = await res.json();
+                        detectedAddress = data?.display_name || '';
+                    }
+                } catch {
+                    // Fallback below if reverse geocoding fails
+                }
+
+                setFormData((prev) => ({
+                    ...prev,
+                    latitude: lat,
+                    longitude: lng,
+                    address: detectedAddress || prev.address || `GPS লোকেশন (${lat}, ${lng})`,
+                }));
+                if (accuracyMeters > 200) {
+                    setLowAccuracyNote(true);
+                }
+                setLocating(false);
+            },
+            () => {
+                setLocationError('লোকেশন পারমিশন পাওয়া যায়নি। অনুগ্রহ করে ঠিকানা লিখে দিন।');
+                setLocating(false);
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+    };
+
+    /*
+     * [Commented out] Handler for Leaflet + OpenStreetMap MapPickerModal
+     * const handleMapConfirm = ({ latitude, longitude, address }) => {
+     *     setFormData((prev) => ({
+     *         ...prev,
+     *         latitude,
+     *         longitude,
+     *         address: prev.address.trim()
+     *             ? prev.address
+     *             : address || `GPS লোকেশন (${latitude}, ${longitude})`,
+     *     }));
+     *     setShowMapPicker(false);
+     * };
+     */
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSubmitting(true);
@@ -51,6 +124,9 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
             customerName: formData.customerName.trim(),
             phone: formData.phone.trim(),
             address: formData.address.trim(),
+            ...(formData.latitude !== null && formData.longitude !== null
+                ? { latitude: formData.latitude, longitude: formData.longitude }
+                : {}),
             paymentMethod: 'COD',
         };
 
@@ -208,9 +284,26 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
                         </div>
 
                         <div>
-                            <label htmlFor="deliveryAddress" className="ui-label">
-                                ডেলিভারি ঠিকানা
-                            </label>
+                            <div className="flex items-center justify-between gap-2 mb-1">
+                                <label htmlFor="deliveryAddress" className="ui-label mb-0">
+                                    ডেলিভারি ঠিকানা
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={handleDetectLocation}
+                                    disabled={locating}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:text-brand-dark disabled:opacity-60 cursor-pointer"
+                                >
+                                    <LocateFixed className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
+                                    <span>
+                                        {locating
+                                            ? 'লোকেশন নেওয়া হচ্ছে...'
+                                            : formData.latitude !== null
+                                                ? 'GPS আপডেট করুন'
+                                                : 'আমার GPS দিন'}
+                                    </span>
+                                </button>
+                            </div>
                             <textarea
                                 id="deliveryAddress"
                                 required
@@ -222,6 +315,36 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
                                 }
                                 className="ui-input resize-none"
                             />
+                            {formData.latitude !== null && formData.longitude !== null && (
+                                <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 px-2.5 py-1.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+                                    <span>✓ সঠিক GPS লোকেশন যুক্ত হয়েছে</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                address: '',
+                                                latitude: null,
+                                                longitude: null,
+                                            }));
+                                            setLowAccuracyNote(false);
+                                        }}
+                                        className="underline font-semibold cursor-pointer"
+                                    >
+                                        মুছুন
+                                    </button>
+                                </div>
+                            )}
+                            {lowAccuracyNote && (
+                                <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                                    ল্যাপটপ/Wi-Fi থেকে GPS কিছুটা কম নিখুঁত হতে পারে — অনুগ্রহ করে বাসা ও এলাকার নাম ঠিকানা বক্সে যাচাই করুন।
+                                </p>
+                            )}
+                            {locationError && (
+                                <p className="mt-1 text-[11px] text-amber-600 dark:text-amber-400">
+                                    {locationError}
+                                </p>
+                            )}
                         </div>
 
                         <div className="ui-card bg-slate-50/80 flex items-center justify-between py-3">
@@ -295,6 +418,19 @@ export default function CheckoutModal({ cylinder, orderType, onClose, onOrderCre
                     </form>
                 )}
             </div>
+
+            {/*
+              * [Commented out] Interactive Leaflet + OpenStreetMap Map Picker Modal
+              * Re-enable with MapPickerModal import and showMapPicker state if needed later.
+              * {showMapPicker && (
+              *     <MapPickerModal
+              *         initialLat={formData.latitude}
+              *         initialLng={formData.longitude}
+              *         onConfirm={handleMapConfirm}
+              *         onClose={() => setShowMapPicker(false)}
+              *     />
+              * )}
+              */}
         </div>
     );
 }
