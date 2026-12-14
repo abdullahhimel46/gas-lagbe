@@ -334,17 +334,86 @@ router.get('/me', requireAuth, async (req, res) => {
  */
 router.get('/riders', requireAuth, requireRole('admin'), async (req, res) => {
   try {
+    const statusParam = typeof req.query.status === 'string' ? req.query.status.trim() : 'approved';
+    const validStatuses = ['all', 'pending', 'approved', 'rejected'];
+    const statusFilter = validStatuses.includes(statusParam) ? statusParam : 'approved';
+
+    const whereClause =
+      statusFilter === 'all'
+        ? eq(users.role, 'rider')
+        : and(eq(users.role, 'rider'), eq(riderProfiles.approvalStatus, statusFilter));
+
+    const selectFields =
+      statusFilter === 'approved'
+        ? {
+            id: users.id,
+            name: users.name,
+            phone: users.phone,
+          }
+        : {
+            id: users.id,
+            name: users.name,
+            phone: users.phone,
+            approvalStatus: riderProfiles.approvalStatus,
+            nidNumber: riderProfiles.nidNumber,
+            licenseNumber: riderProfiles.drivingLicense,
+          };
+
     const rows = await db
-      .select({
-        id: users.id,
-        name: users.name,
-        phone: users.phone,
-      })
+      .select(selectFields)
       .from(users)
       .innerJoin(riderProfiles, eq(users.id, riderProfiles.userId))
-      .where(and(eq(users.role, 'rider'), eq(riderProfiles.approvalStatus, 'approved')));
+      .where(whereClause);
 
     return res.json({ success: true, data: rows });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+/**
+ * @swagger
+ * /api/auth/riders/{id}/approval:
+ *   patch:
+ *     summary: রাইডারের অনুমোদন স্ট্যাটাস পরিবর্তন করুন (Admin)
+ *     tags: [Auth]
+ */
+router.patch('/riders/:id/approval', requireAuth, requireRole('admin'), async (req, res) => {
+  try {
+    const riderId = Number(req.params.id);
+    if (!Number.isInteger(riderId) || riderId <= 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'রাইডার প্রোফাইল পাওয়া যায়নি।',
+      });
+    }
+
+    const { status } = req.body || {};
+
+    if (!['approved', 'rejected', 'pending'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: 'সঠিক স্ট্যাটাস দিন (approved, rejected, অথবা pending)।',
+      });
+    }
+
+    const updated = await db
+      .update(riderProfiles)
+      .set({ approvalStatus: status })
+      .where(eq(riderProfiles.userId, riderId))
+      .returning({
+        userId: riderProfiles.userId,
+        approvalStatus: riderProfiles.approvalStatus,
+      });
+
+    if (!updated.length) {
+      return res.status(404).json({
+        success: false,
+        message: 'রাইডার প্রোফাইল পাওয়া যায়নি।',
+      });
+    }
+
+    return res.json({ success: true, data: updated[0] });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
   }

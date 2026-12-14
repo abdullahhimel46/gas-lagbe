@@ -51,6 +51,19 @@ const ORDER_FILTERS = [
     { key: 'delivered', label: 'ডেলিভারড' },
 ];
 
+const RIDER_FILTERS = [
+    { key: 'all', label: 'সবগুলো' },
+    { key: 'approved', label: 'অনুমোদিত' },
+    { key: 'pending', label: 'পেন্ডিং আবেদন' },
+    { key: 'rejected', label: 'বাতিল' },
+];
+
+const RIDER_STATUS_META = {
+    approved: { label: 'অনুমোদিত', className: 'badge-success' },
+    pending: { label: 'পেন্ডিং', className: 'badge-brand' },
+    rejected: { label: 'বাতিল', className: 'badge-danger' },
+};
+
 const INQUIRY_STATUS_META = {
     new: { label: 'নতুন', className: 'badge-brand' },
     contacted: { label: 'যোগাযোগ হয়েছে', className: 'badge-brand' },
@@ -104,6 +117,10 @@ export default function AdminDashboard() {
     const [ridersList, setRidersList] = useState(() =>
         RIDERS.map((name) => ({ id: null, name }))
     );
+    const [allRiders, setAllRiders] = useState([]);
+    const [riderFilter, setRiderFilter] = useState('all');
+    const [riderSearchQuery, setRiderSearchQuery] = useState('');
+    const [updatingRiderId, setUpdatingRiderId] = useState(null);
     const [inquiries, setInquiries] = useState([]);
     const [statusFilter, setStatusFilter] = useState('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -144,7 +161,7 @@ export default function AdminDashboard() {
             api.get('/orders'),
             api.get('/cylinders'),
             api.get('/b2b-inquiries'),
-            api.get('/auth/riders'),
+            api.get('/auth/riders?status=all'),
         ]).then(([ordersRes, cylindersRes, inquiriesRes, ridersRes]) => {
             if (cancelled) return;
 
@@ -171,9 +188,17 @@ export default function AdminDashboard() {
 
             if (ridersRes.status === 'fulfilled') {
                 const list = ridersRes.value?.data?.data;
-                if (Array.isArray(list) && list.length > 0) {
-                    setRidersList(list);
+                if (Array.isArray(list)) {
+                    setAllRiders(list);
+                    const approved = list.filter(
+                        (r) => !r.approvalStatus || r.approvalStatus === 'approved'
+                    );
+                    if (approved.length > 0) {
+                        setRidersList(approved);
+                    }
                 }
+            } else {
+                showToast('রাইডার তালিকা লোড করা যায়নি');
             }
         });
 
@@ -284,13 +309,31 @@ export default function AdminDashboard() {
         }
     };
 
-    const riderLedger = useMemo(() => {
-        const names = new Set(RIDERS);
+    const riderRows = useMemo(() => {
+        const baseRiders =
+            allRiders.length > 0
+                ? allRiders
+                : ridersList.map((r) => ({
+                      ...r,
+                      approvalStatus: r.approvalStatus || 'approved',
+                  }));
+
+        const seenNames = new Set(baseRiders.map((r) => r.name));
+        const extraFromOrders = [];
         for (const o of orders) {
-            if (o.assignedRider) names.add(o.assignedRider);
+            if (o.assignedRider && !seenNames.has(o.assignedRider)) {
+                seenNames.add(o.assignedRider);
+                extraFromOrders.push({
+                    id: o.riderId ?? null,
+                    name: o.assignedRider,
+                    phone: '',
+                    approvalStatus: 'approved',
+                });
+            }
         }
-        return Array.from(names).map((name) => {
-            const riderOrders = orders.filter((o) => o.assignedRider === name);
+
+        return [...baseRiders, ...extraFromOrders].map((r) => {
+            const riderOrders = orders.filter((o) => o.assignedRider === r.name);
             const activeCount = riderOrders.filter(
                 (o) => o.status !== 'delivered' && o.status !== 'cancelled'
             ).length;
@@ -298,14 +341,66 @@ export default function AdminDashboard() {
             const unsettledCash = deliveredOrders
                 .filter((o) => !o.cashSettled)
                 .reduce((sum, o) => sum + (Number(o.totalPrice) || 0), 0);
+
             return {
-                name,
+                ...r,
+                approvalStatus: r.approvalStatus || 'approved',
                 activeCount,
                 deliveredCount: deliveredOrders.length,
                 unsettledCash,
             };
         });
-    }, [orders]);
+    }, [allRiders, ridersList, orders]);
+
+    const pendingRidersCount = useMemo(
+        () => riderRows.filter((r) => r.approvalStatus === 'pending').length,
+        [riderRows]
+    );
+
+    const filteredRiders = useMemo(() => {
+        const q = riderSearchQuery.trim().toLowerCase();
+        return riderRows.filter((r) => {
+            const matchesStatus =
+                riderFilter === 'all' || r.approvalStatus === riderFilter;
+            if (!matchesStatus) return false;
+            if (!q) return true;
+            return (
+                String(r.name || '').toLowerCase().includes(q) ||
+                String(r.phone || '').toLowerCase().includes(q)
+            );
+        });
+    }, [riderRows, riderFilter, riderSearchQuery]);
+
+    const handleRiderApproval = async (rider, status) => {
+        if (!rider?.id) return;
+        setUpdatingRiderId(rider.id);
+        try {
+            await api.patch(`/auth/riders/${rider.id}/approval`, { status });
+            setAllRiders((prev) =>
+                prev.map((r) =>
+                    r.id === rider.id ? { ...r, approvalStatus: status } : r
+                )
+            );
+            if (status === 'approved') {
+                setRidersList((prev) =>
+                    prev.some((r) => r.id === rider.id || r.name === rider.name)
+                        ? prev
+                        : [...prev, { id: rider.id, name: rider.name, phone: rider.phone }]
+                );
+                showToast(`${rider.name}-কে রাইডার হিসেবে অনুমোদন দেওয়া হয়েছে।`);
+            } else {
+                setRidersList((prev) => prev.filter((r) => r.id !== rider.id));
+                showToast(`${rider.name}-এর আবেদন বাতিল করা হয়েছে।`);
+            }
+        } catch (err) {
+            showToast(
+                err?.response?.data?.message ||
+                    'রাইডার স্ট্যাটাস আপডেট করতে সমস্যা হয়েছে।'
+            );
+        } finally {
+            setUpdatingRiderId(null);
+        }
+    };
 
     const handleSettleCash = (riderName) => {
         setOrders((prev) =>
@@ -810,52 +905,166 @@ export default function AdminDashboard() {
                 {/* ৫. রাইডার ও ক্যাশ লেজার ট্যাব */}
                 {activeTab === 'riders' && (
                     <section className="ui-card p-4 sm:p-5 space-y-4">
-                        <div className="flex items-center gap-2">
-                            <Users className="w-5 h-5 text-brand" />
-                            <h2 className="font-bold text-base sm:text-lg text-slate-900 dark:text-white">
-                                রাইডার ও ক্যাশ হিসাব
-                            </h2>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {RIDER_FILTERS.map((f) => (
+                                    <button
+                                        key={f.key}
+                                        type="button"
+                                        onClick={() => setRiderFilter(f.key)}
+                                        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 ${
+                                            riderFilter === f.key
+                                                ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300 border border-orange-300 dark:border-orange-800'
+                                                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                        }`}
+                                    >
+                                        <span>{f.label}</span>
+                                        {f.key === 'pending' && pendingRidersCount > 0 && (
+                                            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-orange-600 text-white">
+                                                {toBnDigits(pendingRidersCount)}
+                                            </span>
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+
+                            <div className="relative w-full sm:w-64">
+                                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="text"
+                                    value={riderSearchQuery}
+                                    onChange={(e) => setRiderSearchQuery(e.target.value)}
+                                    placeholder="রাইডারের নাম বা ফোন নম্বর..."
+                                    className="ui-input pl-9 py-1.5 text-xs"
+                                />
+                            </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                            {(expandedTabs.riders
-                                ? riderLedger
-                                : riderLedger.slice(0, DEFAULT_VISIBLE_LIMIT)
-                            ).map((r) => (
-                                <div
-                                    key={r.name}
-                                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 p-4 space-y-3"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className="font-bold text-slate-900 dark:text-white">
-                                            {r.name}
-                                        </span>
-                                        <span className="badge-brand">
-                                            চলমান {toBnDigits(r.activeCount)}টি
-                                        </span>
-                                    </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                                <thead>
+                                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 text-xs">
+                                        <th className="py-2.5 pr-3">রাইডার ও যোগাযোগ</th>
+                                        <th className="py-2.5 px-3">স্ট্যাটাস</th>
+                                        <th className="py-2.5 px-3">ডেলিভারি</th>
+                                        <th className="py-2.5 px-3">হাতে জমা ক্যাশ</th>
+                                        <th className="py-2.5 pl-3">অ্যাকশন</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {filteredRiders.length === 0 ? (
+                                        <tr>
+                                            <td
+                                                colSpan={5}
+                                                className="py-8 text-center text-sm text-slate-500 dark:text-slate-400"
+                                            >
+                                                কোনো রাইডার পাওয়া যায়নি।
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        (expandedTabs.riders
+                                            ? filteredRiders
+                                            : filteredRiders.slice(0, DEFAULT_VISIBLE_LIMIT)
+                                        ).map((r) => {
+                                            const statusMeta =
+                                                RIDER_STATUS_META[r.approvalStatus] ||
+                                                RIDER_STATUS_META.approved;
+                                            const isApproved = r.approvalStatus === 'approved';
+                                            const isPending = r.approvalStatus === 'pending';
 
-                                    <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                                        <p>ডেলিভারি সম্পন্ন: {toBnDigits(r.deliveredCount)}টি</p>
-                                        <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
-                                            হাতে জমা ক্যাশ: ৳{toBnDigits(r.unsettledCash.toLocaleString('en-US'))}
-                                        </p>
-                                    </div>
-
-                                    <button
-                                        type="button"
-                                        disabled={r.unsettledCash <= 0}
-                                        onClick={() => handleSettleCash(r.name)}
-                                        className="btn-primary w-full py-2 text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                                    >
-                                        ক্যাশ বুঝে নিলাম (Settle Cash)
-                                    </button>
-                                </div>
-                            ))}
+                                            return (
+                                                <tr key={r.id ?? r.name} className="align-middle">
+                                                    <td className="py-3 pr-3 min-w-[180px]">
+                                                        <p className="font-semibold text-slate-900 dark:text-white">
+                                                            {r.name}
+                                                        </p>
+                                                        {r.phone && (
+                                                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                                <span>{r.phone}</span>
+                                                                <a
+                                                                    href={`tel:${r.phone}`}
+                                                                    className="text-emerald-600 hover:text-emerald-500"
+                                                                    title="কল করুন"
+                                                                >
+                                                                    <PhoneCall className="w-3.5 h-3.5" />
+                                                                </a>
+                                                            </div>
+                                                        )}
+                                                        {(r.nidNumber || r.licenseNumber) && (
+                                                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                                {r.nidNumber ? `NID: ${r.nidNumber}` : ''}
+                                                                {r.nidNumber && r.licenseNumber ? ' • ' : ''}
+                                                                {r.licenseNumber ? `লাইসেন্স: ${r.licenseNumber}` : ''}
+                                                            </p>
+                                                        )}
+                                                    </td>
+                                                    <td className="py-3 px-3 whitespace-nowrap">
+                                                        <span className={statusMeta.className}>
+                                                            {statusMeta.label}
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-3 px-3 whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">
+                                                        {isApproved ? (
+                                                            <>
+                                                                চলমান {toBnDigits(r.activeCount)}টি • সম্পন্ন{' '}
+                                                                {toBnDigits(r.deliveredCount)}টি
+                                                            </>
+                                                        ) : (
+                                                            <span className="text-slate-400">—</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="py-3 px-3 whitespace-nowrap font-bold">
+                                                        {isApproved ? (
+                                                            <span className="text-emerald-600 dark:text-emerald-400">
+                                                                ৳{toBnDigits(r.unsettledCash.toLocaleString('en-US'))}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-400 font-normal">—</span>
+                                                        )}
+                                                    </td>
+                                                    <td className="py-3 pl-3 whitespace-nowrap">
+                                                        {isPending ? (
+                                                            <div className="flex items-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={updatingRiderId === r.id}
+                                                                    onClick={() => handleRiderApproval(r, 'approved')}
+                                                                    className="btn-primary py-1.5 px-2.5 text-xs cursor-pointer disabled:opacity-50"
+                                                                >
+                                                                    অনুমোদন
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={updatingRiderId === r.id}
+                                                                    onClick={() => handleRiderApproval(r, 'rejected')}
+                                                                    className="py-1.5 px-2.5 text-xs font-semibold rounded-lg border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer disabled:opacity-50"
+                                                                >
+                                                                    বাতিল
+                                                                </button>
+                                                            </div>
+                                                        ) : isApproved ? (
+                                                            <button
+                                                                type="button"
+                                                                disabled={r.unsettledCash <= 0}
+                                                                onClick={() => handleSettleCash(r.name)}
+                                                                className="btn-primary py-1.5 px-3 text-xs cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                                            >
+                                                                ক্যাশ বুঝে নিলাম
+                                                            </button>
+                                                        ) : (
+                                                            <span className="text-xs text-slate-400">—</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
 
                         <ShowMoreToggle
-                            total={riderLedger.length}
+                            total={filteredRiders.length}
                             expanded={expandedTabs.riders}
                             onToggle={() => toggleExpand('riders')}
                         />
