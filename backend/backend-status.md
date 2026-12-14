@@ -50,8 +50,9 @@
 - `GET /api/auth/riders` — List riders with optional `?status=all|pending|approved|rejected` filter (default `approved`; `all` includes `approvalStatus`, `nidNumber`, `licenseNumber`) (protected: `admin`).
 - `PATCH /api/auth/riders/:id/approval` — Update rider `approvalStatus` (`approved` / `rejected` / `pending`) (protected: `admin`).
 - `GET /api/auth/me` — Get current authenticated user profile (`requireAuth`).
-- `GET /api/orders` — List recent orders with items, rider & area (protected: `admin`, `rider`).
-- `PATCH /api/orders/:id/status` — Update order status / optional `riderId` (protected: `admin`, `rider`).
+- `GET /api/orders` — List recent orders with items, rider, area & `cashSettled` status (protected: `admin`, `rider`; riders see only their own + `pending` orders).
+- `PATCH /api/orders/:id/status` — Update order status / optional `riderId` (protected: `admin`, `rider` with ownership check; auto-inserts `rider_cash_ledger` entry on `delivered`).
+- `POST /api/orders/ledger/:riderId/settle` — Settle all unsettled `rider_cash_ledger` entries for a rider (protected: `admin`).
 - `PATCH /api/cylinders/:id` — Update cylinder stock and refill price (protected: `admin`).
 - `GET /api/b2b-inquiries`, `PATCH /api/b2b-inquiries/:id` — List & update B2B leads (protected: `admin`).
 - `POST /api/orders` — Place COD order (`requireAuth`, `customer` or `admin`, decrements cylinder stock in transaction).
@@ -65,5 +66,4 @@
 - [x] **Phase 3:** Auth endpoints (`src/routes/auth.routes.js`) + connected frontend `AuthContext.jsx`, `axios.js`, `AuthForm.jsx`, `Navbar.jsx`.
 - [x] **Phase 4:** Orders & tracking (`POST /api/orders`, `GET /api/orders/track?phone=...`) + connect `CheckoutModal` & `Navbar` track drawer.
 - [x] **Phase 5:** End-to-end testing & Vercel deployment.
-- **Note (Optional Future Work):**
-  - **রাইডার ক্যাশ সেটলমেন্ট (অপশনাল):** অ্যাডমিন ড্যাশবোর্ডের `"ক্যাশ বুঝে নিলাম (Settle Cash)"` বাটনটি আপাতত `demoStore`-এ কাজ করে (ব্যাকএন্ডের `rider_cash_ledger` টেবিলের জন্য আলাদা এন্ডপয়েন্ট এখনো যোগ করা হয়নি, তবে এটি কোনো এরর বা ক্র্যাশ করবে না)।
+- [x] **Phase 6 (Rider Cash Ledger & GPS):** `POST /api/orders` stores optional `latitude`/`longitude`, `PATCH /api/orders/:id/status` enforces rider ownership and records `rider_cash_ledger` on `delivered`, and `POST /api/orders/ledger/:riderId/settle` settles rider cash in PostgreSQL.
