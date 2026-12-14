@@ -1,6 +1,6 @@
 # গ্যাস লাগবে (Gas Lagbe) — Backend Project Status & Memory Bank
 
-> **Last Updated:** 2026-12-05
+> **Last Updated:** 2026-12-14
 > **Purpose:** Single source of truth for backend progress, architecture, and next steps so work can resume without reading prior chat history.
 
 ---
@@ -47,7 +47,8 @@
 - `POST /api/b2b-inquiries` — Submit B2B inquiry (`phone` required, optional `businessName`, `contactName`, `areaId`, `estimatedQty`, `message`).
 - `POST /api/auth/register`, `POST /api/auth/login` — Customer/Admin registration & JWT login.
 - `POST /api/auth/rider/register`, `POST /api/auth/rider/login` — Rider application (`pending` approval) & approved rider JWT login.
-- `GET /api/auth/riders` — List approved riders (protected: `admin`).
+- `GET /api/auth/riders` — List riders with optional `?status=all|pending|approved|rejected` filter (default `approved`; `all` includes `approvalStatus`, `nidNumber`, `licenseNumber`) (protected: `admin`).
+- `PATCH /api/auth/riders/:id/approval` — Update rider `approvalStatus` (`approved` / `rejected` / `pending`) (protected: `admin`).
 - `GET /api/auth/me` — Get current authenticated user profile (`requireAuth`).
 - `GET /api/orders` — List recent orders with items, rider & area (protected: `admin`, `rider`).
 - `PATCH /api/orders/:id/status` — Update order status / optional `riderId` (protected: `admin`, `rider`).

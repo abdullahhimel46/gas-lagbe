@@ -1,6 +1,6 @@
 # গ্যাস লাগবে (Gas Lagbe) — Frontend Project Status & Memory Bank
 
-> **Last Updated:** 2026-12-05  
+> **Last Updated:** 2026-12-14  
 > **Brand:** গ্যাস লাগবে (Bangla-first LPG Gas Delivery PWA)  
 > **Service Area:** চাঁপাইনবাবগঞ্জ (সদর, নিউ মার্কেট, কলেজ পাড়া, শিবগঞ্জ, গোমস্তাপুর ও আশেপাশে)
 
@@ -39,7 +39,7 @@
 - `src/pages/HomePage.jsx` — Hero promo banner, Refill vs New Package toggle, `GET /cylinders` catalog with skeleton loader & fallback data (`Bashundhara`, `Omera`, `Jamuna`), trust badges
 - `src/pages/ProductDetailsPage.jsx` — Daraz-style cylinder details (`/cylinders/:id`) with auth-gated checkout, variant toggle, and Similar Products
 - `src/pages/UserDashboard.jsx` — Customer dashboard (`/dashboard`) with 1-click reorder banner, active order tracker, order history, and saved address/valve preference (`22mm`/`20mm`)
-- `src/pages/AdminDashboard.jsx` — Tabbed godown admin panel (`/admin`) with Orders (search, filter, manual order, rider assign, status update), Inventory & Pricing, Riders & Cash Ledger, and B2B Leads (all tabs default to max 3 items + Show More)
+- `src/pages/AdminDashboard.jsx` — Tabbed godown admin panel (`/admin`) with Orders (search, filter, manual order, rider assign, status update), Inventory & Pricing, Riders & Cash Ledger (unified table with `সবগুলো`/`অনুমোদিত`/`পেন্ডিং আবেদন`/`বাতিল` filters, search, rider approval/rejection, cash settle), and B2B Leads (all tabs default to max 3 items + Show More)
 - `src/pages/RiderDashboard.jsx` — Rider delivery & cash collection dashboard (`/rider`) connected to `/orders` & `/orders/:id/status`
 - `src/pages/TrackOrderPage.jsx` — Standalone order tracker (`/track`) connected to `/orders/track`
 - `src/pages/LoginPage.jsx`, `RegisterPage.jsx`, `RiderLoginPage.jsx`, `RiderRegisterPage.jsx`
@@ -52,7 +52,7 @@
 - `GET /orders`, `POST /orders`, `PATCH /orders/:id/status`, `GET /orders/track?phone=...` — Order listing, placement, status/rider updates, and tracking
 - `GET /areas` — Dynamic delivery areas list
 - `POST /b2b-inquiries`, `GET /b2b-inquiries`, `PATCH /b2b-inquiries/:id` — B2B lead submission & admin management
-- `POST /auth/login`, `POST /auth/register`, `POST /auth/rider/login`, `POST /auth/rider/register`, `GET /auth/riders` — Auth & approved rider list
+- `POST /auth/login`, `POST /auth/register`, `POST /auth/rider/login`, `POST /auth/rider/register`, `GET /auth/riders?status=all|pending|approved|rejected`, `PATCH /auth/riders/:id/approval` — Auth, rider listing & admin rider approval
 
 ---
 
